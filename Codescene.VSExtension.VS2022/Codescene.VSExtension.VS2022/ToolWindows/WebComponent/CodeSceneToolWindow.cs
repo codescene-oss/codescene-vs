@@ -65,46 +65,42 @@ public class CodeSceneToolWindow : BaseToolWindow<CodeSceneToolWindow>
             return _userControl;
         }
 
-        var logger = await VS.GetMefServiceAsync<ILogger>();
-
-        try
-        {
-            var deltaCache = new DeltaCacheService();
-            var mapper = await VS.GetMefServiceAsync<CodeHealthMonitorMapper>();
-            var authService = await VS.GetMefServiceAsync<IAuthService>();
-
-            var current = authService.Current;
-            var view = CodeHealthMonitorView.For(current);
-            var payload = CodeHealthMonitorView.Payload(view, mapper.Map(deltaCache.GetAll()));
-
-            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-
-            if (_userControl != null)
-            {
-                return _userControl;
-            }
-
-            var ctrl = new WebComponentUserControl(payload, logger)
-            {
-                CloseRequested = async () =>
-                {
-                    await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                    await HideAsync();
-                },
-            };
-
-            _userControl = ctrl;
-
-            return ctrl;
-        }
-        catch (Exception ex)
-        {
-            logger.Error("Could not create tool window.", ex);
-            return null;
-        }
+        return await SafeToolWindowContent.CreateAsync(GetTitle(toolWindowId), () => CreateControlAsync(cancellationToken));
     }
 
     public override string GetTitle(int toolWindowId) => Titles.CODESCENE;
+
+    private static async Task<FrameworkElement> CreateControlAsync(CancellationToken cancellationToken)
+    {
+        var logger = await VS.GetMefServiceAsync<ILogger>();
+        var deltaCache = new DeltaCacheService();
+        var mapper = await VS.GetMefServiceAsync<CodeHealthMonitorMapper>();
+        var authService = await VS.GetMefServiceAsync<IAuthService>();
+
+        var current = authService.Current;
+        var view = CodeHealthMonitorView.For(current);
+        var payload = CodeHealthMonitorView.Payload(view, mapper.Map(deltaCache.GetAll()));
+
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+
+        if (_userControl != null)
+        {
+            return _userControl;
+        }
+
+        var ctrl = new WebComponentUserControl(payload, logger)
+        {
+            CloseRequested = async () =>
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                await HideAsync();
+            },
+        };
+
+        _userControl = ctrl;
+
+        return ctrl;
+    }
 
     private static async Task RunActualUpdateAsync()
     {

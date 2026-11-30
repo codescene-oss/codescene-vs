@@ -53,6 +53,13 @@ public class AceToolWindow : BaseToolWindow<AceToolWindow>
 
     public override async Task<FrameworkElement> CreateAsync(int toolWindowId, CancellationToken cancellationToken)
     {
+        return await SafeToolWindowContent.CreateAsync(GetTitle(toolWindowId), () => CreateControlAsync(cancellationToken));
+    }
+
+    public override string GetTitle(int toolWindowId) => Titles.CODESCENEAGENT;
+
+    private async Task<FrameworkElement> CreateControlAsync(CancellationToken cancellationToken)
+    {
         var logger = await VS.GetMefServiceAsync<ILogger>();
         var mapper = await VS.GetMefServiceAsync<AceComponentMapper>();
         var orchestrator = await VS.GetMefServiceAsync<Core.Interfaces.Refactoring.IRefactoringOrchestrator>();
@@ -90,8 +97,6 @@ public class AceToolWindow : BaseToolWindow<AceToolWindow>
 
         return ctrl;
     }
-
-    public override string GetTitle(int toolWindowId) => Titles.CODESCENEAGENT;
 
     [Guid("60f71481-a161-4512-bb43-162b852a86d1")]
     internal class Pane : ToolWindowPane
