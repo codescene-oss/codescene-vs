@@ -59,16 +59,20 @@ public sealed class VS2022Package : ToolkitPackage
 
         try
         {
+            await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+
+            // Tool windows
+            this.RegisterToolWindows();
+
             // Wait for shell to be fully initialized before proceeding
+            var shellWait = System.Diagnostics.Stopwatch.StartNew();
             await WaitForShellInitializationAsync(cancellationToken);
 
             // Logging
             await InitializeLoggerPaneAsync();
             _logger = await GetServiceAsync<ILogger>();
+            _logger.Info($"Visual Studio shell was ready after {shellWait.ElapsedMilliseconds} ms.");
             SubscribeToGlobalExceptionHandlers();
-
-            // Tool windows
-            this.RegisterToolWindows();
 
             await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 
@@ -102,6 +106,7 @@ public sealed class VS2022Package : ToolkitPackage
         }
         catch (Exception e)
         {
+            await LogInitializationFailureAsync(e);
             System.Diagnostics.Debug.Fail($"VS2022Package.InitializeAsync failed for CodeScene Extension: {e}");
         }
         finally
@@ -168,6 +173,19 @@ public sealed class VS2022Package : ToolkitPackage
         if (telemetryManager != null)
         {
             await telemetryManager.SendTelemetryAsync(eventName, cancellationToken: cancellationToken);
+        }
+    }
+
+    private async Task LogInitializationFailureAsync(Exception e)
+    {
+        try
+        {
+            _logger ??= await VS.GetMefServiceAsync<ILogger>();
+            _logger?.Error("CodeScene extension failed to initialize", e);
+        }
+        catch (Exception logError)
+        {
+            System.Diagnostics.Debug.WriteLine($"Could not log CodeScene initialization failure: {logError}");
         }
     }
 

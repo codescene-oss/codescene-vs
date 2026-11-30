@@ -77,6 +77,13 @@ public class CodeSmellDocumentationWindow : BaseToolWindow<CodeSmellDocumentatio
 
     public override async Task<FrameworkElement> CreateAsync(int toolWindowId, CancellationToken cancellationToken)
     {
+        return await SafeToolWindowContent.CreateAsync(GetTitle(toolWindowId), () => CreateControlAsync(cancellationToken));
+    }
+
+    public override string GetTitle(int toolWindowId) => "Code smell documentation";
+
+    private async Task<FrameworkElement> CreateControlAsync(CancellationToken cancellationToken)
+    {
         var logger = await VS.GetMefServiceAsync<ILogger>();
         var mapper = await VS.GetMefServiceAsync<CodeSmellDocumentationMapper>();
 
@@ -107,8 +114,6 @@ public class CodeSmellDocumentationWindow : BaseToolWindow<CodeSmellDocumentatio
         logger.Warn($"Could not open doc '{_model?.Category}' for file {_model?.Path}");
         return null;
     }
-
-    public override string GetTitle(int toolWindowId) => "Code smell documentation";
 
     [Guid("D9D9979D-0D9C-439A-9062-33945D63FAF8")]
     internal class Pane : ToolWindowPane

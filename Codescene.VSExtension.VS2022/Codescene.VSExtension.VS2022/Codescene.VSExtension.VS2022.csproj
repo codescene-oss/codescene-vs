@@ -105,6 +105,7 @@
     <Compile Include="EditorMargin\CodeSceneMarginSettingsManager.cs" />
     <Compile Include="ToolWindows\WebComponent\CodeSceneToolWindow.cs" />
     <Compile Include="ToolWindows\WebComponent\CodeSmellDocumentationWindow.cs" />
+    <Compile Include="ToolWindows\WebComponent\SafeToolWindowContent.cs" />
     <Compile Include="EditorMargin\CodeSceneMargin.cs" />
     <Compile Include="EditorMargin\CodeSceneMarginProvider.cs" />
     <Compile Include="ToolWindows\WebComponent\Handlers\RefactoringChangesApplier.cs" />
