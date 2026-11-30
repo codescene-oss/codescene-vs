@@ -73,6 +73,13 @@ public class AceAcknowledgeToolWindow : BaseToolWindow<AceAcknowledgeToolWindow>
 
     public override async Task<FrameworkElement> CreateAsync(int toolWindowId, CancellationToken cancellationToken)
     {
+        return await SafeToolWindowContent.CreateAsync(GetTitle(toolWindowId), () => CreateControlAsync(cancellationToken));
+    }
+
+    public override string GetTitle(int toolWindowId) => "ACE Acknowledgement";
+
+    private async Task<FrameworkElement> CreateControlAsync(CancellationToken cancellationToken)
+    {
         var logger = await VS.GetMefServiceAsync<ILogger>();
         var acknowledgementStateService = await VS.GetMefServiceAsync<AceAcknowledgementStateService>();
         var settingsProvider = await VS.GetMefServiceAsync<ISettingsProvider>();
@@ -107,8 +114,6 @@ public class AceAcknowledgeToolWindow : BaseToolWindow<AceAcknowledgeToolWindow>
 
         return ctrl;
     }
-
-    public override string GetTitle(int toolWindowId) => "ACE Acknowledgement";
 
     [Guid("B5AE467B-9A17-4496-95A7-87DCE4703275")]
     internal class Pane : ToolWindowPane

@@ -111,6 +111,13 @@ public class AceToolWindow : BaseToolWindow<AceToolWindow>
 
     public override async Task<FrameworkElement> CreateAsync(int toolWindowId, CancellationToken cancellationToken)
     {
+        return await SafeToolWindowContent.CreateAsync(GetTitle(toolWindowId), () => CreateControlAsync(cancellationToken));
+    }
+
+    public override string GetTitle(int toolWindowId) => Titles.CODESCENEACE;
+
+    private static async Task<FrameworkElement> CreateControlAsync(CancellationToken cancellationToken)
+    {
         ResetStaleState();
 
         var logger = await VS.GetMefServiceAsync<ILogger>();
@@ -136,8 +143,6 @@ public class AceToolWindow : BaseToolWindow<AceToolWindow>
 
         return ctrl;
     }
-
-    public override string GetTitle(int toolWindowId) => Titles.CODESCENEACE;
 
     private static void SendTelemetry(RefactorResponseModel responseModel)
     {

@@ -54,7 +54,7 @@ public class Logger : ILogger
 
     public void Error(string message, Exception ex)
     {
-        var fullMessage = $"{message}: {ex.Message}";
+        var fullMessage = $"{message}: {ex}";
         _scheduler.Schedule(ct => WriteLogAsync(fullMessage, ERROR));
         _scheduler.Schedule(ct => SendErrorTelemetryAsync(ex, message, ct));
 

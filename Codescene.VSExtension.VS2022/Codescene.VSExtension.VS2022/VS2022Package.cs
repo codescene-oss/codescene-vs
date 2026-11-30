@@ -59,16 +59,20 @@ public sealed class VS2022Package : ToolkitPackage
 
         try
         {
+            await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+
+            // Tool windows
+            this.RegisterToolWindows();
+
             // Wait for shell to be fully initialized before proceeding
+            var shellWait = System.Diagnostics.Stopwatch.StartNew();
             await WaitForShellInitializationAsync(cancellationToken);
 
             // Logging
             await InitializeLoggerPaneAsync();
             _logger = await GetServiceAsync<ILogger>();
+            _logger.Info($"Visual Studio shell was ready after {shellWait.ElapsedMilliseconds} ms.");
             SubscribeToGlobalExceptionHandlers();
-
-            // Tool windows
-            this.RegisterToolWindows();
 
             await JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 
@@ -107,6 +111,7 @@ public sealed class VS2022Package : ToolkitPackage
             // Note: we may not be able to report every failure via telemetry
             // (e.g. if the extension hasn't fully loaded or the CLI hasn't been downloaded yet).
             JoinableTaskFactory.RunAsync(() => SendTelemetryAsync(CodeSceneConstants.Telemetry.ONACTIVATEEXTENSIONERROR, DisposalToken)).FileAndForget("VS2022Package/SendTelemetry");
+            await LogInitializationFailureAsync(e);
             System.Diagnostics.Debug.Fail($"VS2022Package.InitializeAsync failed for CodeScene Extension: {e}");
         }
         finally
@@ -157,6 +162,19 @@ public sealed class VS2022Package : ToolkitPackage
         if (preflightManager != null)
         {
             await preflightManager.RunPreflightAsync(true, cancellationToken);
+        }
+    }
+
+    private async Task LogInitializationFailureAsync(Exception e)
+    {
+        try
+        {
+            _logger ??= await VS.GetMefServiceAsync<ILogger>();
+            _logger?.Error("CodeScene extension failed to initialize", e);
+        }
+        catch (Exception logError)
+        {
+            System.Diagnostics.Debug.WriteLine($"Could not log CodeScene initialization failure: {logError}");
         }
     }
 
