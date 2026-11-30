@@ -4,10 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800"
-             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
-    <Grid>
-        <wv2:WebView2 x:Name="webView" Margin="0" />
+             d:DesignHeight="450" d:DesignWidth="800">
+    <Grid x:Name="root">
         <TextBlock x:Name="loadingOverlay"
                    Text="Loading…"
                    FontSize="16"
