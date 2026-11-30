@@ -42,6 +42,7 @@ public partial class WebComponentUserControl : UserControl
     private Task _webViewInitTask;
     private bool _recreating;
     private WebView2AirspaceGuard _airspaceGuard;
+    private WebView2 _webView;
 
     public WebComponentUserControl(WebComponentPayload<AceComponentData> payload, ILogger logger)
     {
@@ -158,7 +159,7 @@ public partial class WebComponentUserControl : UserControl
     {
         try
         {
-            return webView.CoreWebView2;
+            return _webView.CoreWebView2;
         }
         catch (InvalidOperationException ex)
         {
@@ -226,21 +227,19 @@ public partial class WebComponentUserControl : UserControl
             _airspaceGuard?.Dispose();
             _airspaceGuard = null;
 
-            if (webView.Parent is Grid grid)
+            if (_webView.Parent is Grid grid)
             {
-                grid.Children.Remove(webView);
+                grid.Children.Remove(_webView);
                 try
                 {
-                    webView.Dispose();
+                    _webView.Dispose();
                 }
                 catch (Exception ex)
                 {
                     _logger.Error("Failed to dispose WebView2 during recreate.", ex);
                 }
 
-                var replacement = new WebView2 { Margin = new Thickness(0) };
-                grid.Children.Insert(0, replacement);
-                webView = replacement;
+                AddWebView();
             }
 
             OnThemeChanged(null);
@@ -250,7 +249,7 @@ public partial class WebComponentUserControl : UserControl
 
             if (IsLoaded)
             {
-                _airspaceGuard = new WebView2AirspaceGuard(this, webView, _logger);
+                _airspaceGuard = new WebView2AirspaceGuard(this, _webView, _logger);
             }
         }
         finally
@@ -262,6 +261,7 @@ public partial class WebComponentUserControl : UserControl
     private void Initialize<T>(T payload, string view)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
+        AddWebView();
         _payload = payload;
         _view = view;
         Loaded += OnLoaded;
@@ -271,11 +271,17 @@ public partial class WebComponentUserControl : UserControl
         VSColorTheme.ThemeChanged += OnThemeChanged;
     }
 
+    private void AddWebView()
+    {
+        _webView = new WebView2 { Margin = new Thickness(0) };
+        root.Children.Insert(0, _webView);
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
         _airspaceGuard?.Dispose();
-        _airspaceGuard = new WebView2AirspaceGuard(this, webView, _logger);
+        _airspaceGuard = new WebView2AirspaceGuard(this, _webView, _logger);
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -290,7 +296,7 @@ public partial class WebComponentUserControl : UserControl
         ThreadHelper.ThrowIfNotOnUIThread();
 
         var vsColor = VSColorTheme.GetThemedColor(EnvironmentColors.ToolWindowBackgroundColorKey);
-        webView.DefaultBackgroundColor = Color.FromArgb(vsColor.A, vsColor.R, vsColor.G, vsColor.B);
+        _webView.DefaultBackgroundColor = Color.FromArgb(vsColor.A, vsColor.R, vsColor.G, vsColor.B);
 
         _ = ApplyThemeToWebViewAsync();
     }
@@ -377,13 +383,13 @@ public partial class WebComponentUserControl : UserControl
     {
         var env = await CreatePerWindowEnvAsync(view);
 
-        await webView.EnsureCoreWebView2Async(env);
+        await _webView.EnsureCoreWebView2Async(env);
 
-        var core = webView.CoreWebView2;
+        var core = _webView.CoreWebView2;
         core.NavigationStarting += HandleNavigationStarting;
         core.ProcessFailed += HandleProcessFailed;
 
-        webView.NavigationCompleted += (_, _) =>
+        _webView.NavigationCompleted += (_, _) =>
         {
             loadingOverlay.Visibility = Visibility.Collapsed;
         };
@@ -406,7 +412,7 @@ public partial class WebComponentUserControl : UserControl
         var initialScript = await GenerateInitialScriptAsync(payload);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(initialScript);
 
-        webView.Source = new Uri($"https://{_host}/index.html");
+        _webView.Source = new Uri($"https://{_host}/index.html");
     }
 
     private void HandleProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
