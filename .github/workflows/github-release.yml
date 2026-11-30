@@ -87,6 +87,7 @@ jobs:
         run: powershell.exe -NoProfile -File .github/cli.ps1
 
       - name: Get latest cs-agent version
+        if: ${{ hashFiles('.github/cs-agent.ps1') != '' }}
         shell: pwsh
         run: powershell.exe -NoProfile -File .github/cs-agent.ps1
         env:
