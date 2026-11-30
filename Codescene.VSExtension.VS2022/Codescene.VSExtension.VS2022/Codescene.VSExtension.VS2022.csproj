@@ -234,8 +234,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Web.WebView2">
-      <Version>1.0.4258.31</Version>
+    <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="runtime">
+      <Version>1.0.2903.40</Version>
     </PackageReference>
     <PackageReference Include="StyleCop.Analyzers" Version="1.1.118" Condition="'$(RunStyleCopAnalyzers)' == 'true'">
       <PrivateAssets>all</PrivateAssets>
