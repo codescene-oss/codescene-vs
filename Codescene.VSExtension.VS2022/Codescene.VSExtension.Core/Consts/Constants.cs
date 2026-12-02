@@ -72,8 +72,6 @@ namespace Codescene.VSExtension.Core.Consts
 
             public const string MONITORVISIBILITY = "code-health-monitor/visibility";
 
-            public const string ANALYSISPERFORMANCE = "analysis/performance";
-
             public const string AIREFACTOR = "ai/refactor";
             public const string AISTAGEREQUESTED = "requested";
             public const string AISTAGEAGENTINVOKED = "agent-invoked";
