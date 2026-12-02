@@ -103,6 +103,7 @@ public sealed class VS2022Package : ToolkitPackage
             _scheduler = await VS.GetMefServiceAsync<IAsyncTaskScheduler>();
 
             JoinableTaskFactory.RunAsync(() => SendTelemetryAsync(CodeSceneConstants.Telemetry.SESSIONSTARTED, DisposalToken)).FileAndForget("VS2022Package/SendTelemetry");
+            General.SettingsSaved += OnGeneralSettingsSaved;
         }
         catch (Exception e)
         {
@@ -120,6 +121,7 @@ public sealed class VS2022Package : ToolkitPackage
         ThreadHelper.ThrowIfNotOnUIThread();
         if (disposing)
         {
+            General.SettingsSaved -= OnGeneralSettingsSaved;
             EndTelemetrySession();
             UnsubscribeFromGlobalExceptionHandlers();
             _solutionEventsHandler?.Dispose();
@@ -166,6 +168,8 @@ public sealed class VS2022Package : ToolkitPackage
             _logger?.Debug($"Unable to end telemetry session: {ex.Message}");
         }
     }
+
+    private void OnGeneralSettingsSaved(object sender, EventArgs e) => JoinableTaskFactory.RunAsync(() => SendTelemetryAsync(CodeSceneConstants.Telemetry.SESSIONSTARTED, DisposalToken)).FileAndForget("VS2022Package/SessionStartedOnSettingsSaved");
 
     private async Task SendTelemetryAsync(string eventName, CancellationToken cancellationToken = default)
     {

@@ -1,5 +1,6 @@
 // Copyright (c) CodeScene. All rights reserved.
 
+using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Util;
 using Newtonsoft.Json.Linq;
 
@@ -66,6 +67,54 @@ namespace Codescene.VSExtension.Core.Tests
         public void GetVsCommonRegistryVersionFolder_InvalidInput_ReturnsNull(string editorVersion)
         {
             Assert.IsNull(TelemetryUtils.GetVsCommonRegistryVersionFolder(editorVersion));
+        }
+
+        [TestMethod]
+        [DataRow(null, null)]
+        [DataRow("", null)]
+        [DataRow("   ", null)]
+        [DataRow("1", true)]
+        [DataRow("true", true)]
+        [DataRow("0", true)]
+        public void InternalFlag_IsTrueOnlyForANonBlankValue(string? environmentValue, bool? expected)
+        {
+            Assert.AreEqual(expected, TelemetryUtils.InternalFlag(environmentValue));
+        }
+
+        [TestMethod]
+        [DoNotParallelize]
+        public void GetTelemetryEventJson_WhenXCodesceneInternalIsSet_SendsInternalTrue()
+        {
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", "1"))
+            {
+                var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson("test-event", null, "1.0.0"));
+
+                Assert.AreEqual(JTokenType.Boolean, obj["internal"]?.Type);
+                var internalValue = obj["internal"];
+                Assert.IsTrue(internalValue.Value<bool>());
+            }
+        }
+
+        [TestMethod]
+        [DoNotParallelize]
+        public void GetTelemetryEventJson_WhenXCodesceneInternalIsBlank_OmitsInternal()
+        {
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", "   "))
+            {
+                var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson("test-event", null, "1.0.0"));
+
+                Assert.IsNull(obj["internal"]);
+            }
+        }
+
+        [TestMethod]
+        [DataRow(Constants.Telemetry.OPENSETTINGS, "vs/code-health-monitor/open-settings")]
+        [DataRow(Constants.Telemetry.OPENLINK, "vs/code-health-monitor/open-link")]
+        public void CodeHealthMonitorEvents_AreNamedInTheCodeHealthMonitorArea(string eventName, string expected)
+        {
+            var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson(eventName, null, "1.0.0"));
+
+            Assert.AreEqual(expected, (string?)obj["event-name"]);
         }
     }
 }

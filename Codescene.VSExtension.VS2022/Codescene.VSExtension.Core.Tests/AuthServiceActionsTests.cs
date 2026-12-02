@@ -268,6 +268,24 @@ namespace Codescene.VSExtension.Core.Tests
             kit.Settings.Verify(x => x.SetAccessTokenAsync(It.IsAny<string>()), Times.Never);
         }
 
+        [TestMethod]
+        public async Task Reauthorize_ThrowsAfterLoginReturned_SendsOnlyReauthorizeFailed()
+        {
+            var kit = new AuthServiceKit(_bundle);
+            kit.SetupAccountData();
+            kit.AuthClient.Setup(x => x.AuthReauthorizeAsync(It.IsAny<CancellationToken>())).ReturnsAsync(kit.Login());
+            kit.Host.Setup(x => x.OpenExternalAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("no browser"));
+            kit.Start("signed-in-reauthorize-needed");
+
+            await kit.Service.ReauthorizeAsync();
+            kit.RaiseStatus("signed-in");
+            await kit.IdleAsync();
+
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHREAUTHORIZEFAILED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Once);
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Never);
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINCOMPLETED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
         private static Task Run(Action action)
         {
             action();

@@ -265,7 +265,6 @@ internal class WebComponentMessageHandler
         _logger.Debug($"Opening '{payload.DocType}'...");
         _showDocsHandler ??= await VS.GetMefServiceAsync<ShowDocumentationHandler>();
 
-        var category = DocumentationMappings.DocNameMap[payload.DocType] ?? string.Empty;
         var cache = new Core.Application.Cache.Review.DeltaCacheService();
         var allDeltas = cache.GetAll();
         var delta = allDeltas.ContainsKey(payload.FileName) ? allDeltas[payload.FileName] : null;
@@ -278,7 +277,7 @@ internal class WebComponentMessageHandler
             payload.Fn?.Name,
             payload.Fn?.Range),
         fn,
-        DocsEntryPoint.CodeHealthMonitor);
+        DocsEntryPoint.CodeHealthDetails);
     }
 
     private async Task HandleRequestAndPresentRefactoringAsync(MessageObj<JToken> msgObject, ILogger logger)

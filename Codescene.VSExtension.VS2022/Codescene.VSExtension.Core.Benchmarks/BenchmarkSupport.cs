@@ -45,8 +45,7 @@ internal sealed class BenchmarkEnvironment : IDisposable
             _logger,
             _ideServerClient,
             _cacheStorageService,
-            _settingsProvider,
-            null);
+            _settingsProvider);
     }
 
     public void Dispose()

@@ -47,57 +47,65 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         [DataRow("minimal")]
         [DataRow("full")]
+        [DoNotParallelize]
         public async Task Telemetry_BuiltAndSentByTheClient_ValidatesWithKebabKeys(string variant)
         {
-            var fixture = (JObject)_bundle.Fixture("telemetry-params", variant, FixtureForm.Wire);
-            var fixtureEvent = (JObject)Required(fixture, "event");
-            var (server, harness) = await StartHarnessAsync();
-            var full = variant == "full";
-            var additionalEventData = full
-                ? new Dictionary<string, object>
-                {
-                    { "internal", true },
-                    { "fake-extra-property", Text(fixtureEvent, "fake-extra-property") },
-                    { "scoreChange", 1.5m },
-                }
-                : null;
-
-            var telemetryEvent = TelemetryUtils.CreateTelemetryEvent(
-                "fake-event",
-                (string?)fixtureEvent["user-id"],
-                Text(fixtureEvent, "extension-version"),
-                full ? "18.1.1" : null);
-            telemetryEvent.SessionId = full ? Text(fixtureEvent, "session-id") : null;
-            var repositoryPaths = full ? Required(fixtureEvent, "repository-paths").ToObject<string[]>() : null;
-            var eventJson = TelemetryUtils.GetTelemetryEventJson(telemetryEvent, additionalEventData, repositoryPaths);
-            await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
-            var sent = await WaitForAsync(server.Telemetry.Task);
-
-            var expectedEvent = (JObject)fixtureEvent.DeepClone();
-            expectedEvent["event-name"] = Constants.Telemetry.SOURCEIDE + "/fake-event";
-            expectedEvent["editor-type"] = Constants.Telemetry.SOURCEIDE;
-            if (full)
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", null))
             {
-                expectedEvent["editor-version"] = "18.1.1";
-                expectedEvent["score-change"] = 1.5m;
-            }
+                var fixture = (JObject)_bundle.Fixture("telemetry-params", variant, FixtureForm.Wire);
+                var fixtureEvent = (JObject)Required(fixture, "event");
+                var (server, harness) = await StartHarnessAsync();
+                var full = variant == "full";
+                var additionalEventData = full
+                    ? new Dictionary<string, object>
+                    {
+                        { "internal", true },
+                        { "fake-extra-property", Text(fixtureEvent, "fake-extra-property") },
+                        { "scoreChange", 1.5m },
+                    }
+                    : null;
 
-            AssertSent("telemetry-params", new JObject { ["event"] = expectedEvent }, sent);
+                var telemetryEvent = TelemetryUtils.CreateTelemetryEvent(
+                    "fake-event",
+                    (string?)fixtureEvent["user-id"],
+                    Text(fixtureEvent, "extension-version"),
+                    full ? "18.1.1" : null);
+                telemetryEvent.SessionId = full ? Text(fixtureEvent, "session-id") : null;
+                var repositoryPaths = full ? Required(fixtureEvent, "repository-paths").ToObject<string[]>() : null;
+                var eventJson = TelemetryUtils.GetTelemetryEventJson(telemetryEvent, additionalEventData, repositoryPaths);
+                await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
+                var sent = await WaitForAsync(server.Telemetry.Task);
+
+                var expectedEvent = (JObject)fixtureEvent.DeepClone();
+                expectedEvent["event-name"] = Constants.Telemetry.SOURCEIDE + "/fake-event";
+                expectedEvent["editor-type"] = Constants.Telemetry.SOURCEIDE;
+                if (full)
+                {
+                    expectedEvent["editor-version"] = "18.1.1";
+                    expectedEvent["score-change"] = 1.5m;
+                }
+
+                AssertSent("telemetry-params", new JObject { ["event"] = expectedEvent }, sent);
+            }
         }
 
         [TestMethod]
+        [DoNotParallelize]
         public async Task Telemetry_WithOptionalInputsMissing_SendsNoKeyForThem()
         {
-            var (server, harness) = await StartHarnessAsync();
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", null))
+            {
+                var (server, harness) = await StartHarnessAsync();
 
-            var eventJson = TelemetryUtils.GetTelemetryEventJson("fake-event", null, "0.0.0-fake");
-            await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
-            var sent = await WaitForAsync(server.Telemetry.Task);
+                var eventJson = TelemetryUtils.GetTelemetryEventJson("fake-event", null, "0.0.0-fake");
+                await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
+                var sent = await WaitForAsync(server.Telemetry.Task);
 
-            var sentEvent = (JObject)Required(sent, "event");
-            CollectionAssert.AreEquivalent(
-                new[] { "event-name", "editor-type", "extension-version" },
-                sentEvent.Properties().Select(property => property.Name).ToArray());
+                var sentEvent = (JObject)Required(sent, "event");
+                CollectionAssert.AreEquivalent(
+                    new[] { "event-name", "editor-type", "extension-version" },
+                    sentEvent.Properties().Select(property => property.Name).ToArray());
+            }
         }
 
         [TestMethod]

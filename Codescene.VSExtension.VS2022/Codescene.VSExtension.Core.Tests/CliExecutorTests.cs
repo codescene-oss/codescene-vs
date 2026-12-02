@@ -4,7 +4,6 @@ using Codescene.VSExtension.Core.Application.Cli;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
-using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.Cli.Review;
 using Moq;
@@ -20,8 +19,6 @@ namespace Codescene.VSExtension.Core.Tests
         private Mock<IIdeServerClient> _mockClient;
         private Mock<ICacheStorageService> _mockCacheStorage;
         private Mock<ISettingsProvider> _mockSettingsProvider;
-        private Mock<ITelemetryManager> _mockTelemetryManager;
-        private Lazy<ITelemetryManager> _lazyTelemetryManager;
         private CliExecutor _cliExecutor;
 
         [TestInitialize]
@@ -31,15 +28,12 @@ namespace Codescene.VSExtension.Core.Tests
             _mockClient = new Mock<IIdeServerClient>();
             _mockCacheStorage = new Mock<ICacheStorageService>();
             _mockSettingsProvider = new Mock<ISettingsProvider>();
-            _mockTelemetryManager = new Mock<ITelemetryManager>();
-            _lazyTelemetryManager = new Lazy<ITelemetryManager>(() => _mockTelemetryManager.Object);
             _mockCacheStorage.Setup(x => x.GetSolutionReviewCacheLocation()).Returns(TestCachePath);
             _cliExecutor = new CliExecutor(
                 _mockLogger.Object,
                 _mockClient.Object,
                 _mockCacheStorage.Object,
-                _mockSettingsProvider.Object,
-                _lazyTelemetryManager);
+                _mockSettingsProvider.Object);
         }
 
         [TestMethod]
@@ -54,18 +48,6 @@ namespace Codescene.VSExtension.Core.Tests
         {
             Assert.Throws<ArgumentNullException>(() =>
                 new CliExecutor(_mockLogger.Object, null, _mockCacheStorage.Object, _mockSettingsProvider.Object));
-        }
-
-        [TestMethod]
-        public void Constructor_WithNullTelemetryManagerLazy_DoesNotThrow()
-        {
-            var executor = new CliExecutor(
-                _mockLogger.Object,
-                _mockClient.Object,
-                _mockCacheStorage.Object,
-                _mockSettingsProvider.Object);
-
-            Assert.IsNotNull(executor);
         }
     }
 }

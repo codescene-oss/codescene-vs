@@ -56,7 +56,6 @@ namespace Codescene.VSExtension.Core.Consts
             public const string VIEWTERMS = "View Terms & Policies";
             public const string TERMSINFO = "By using this extension you agree to CodeScene's Terms and Privacy Policy";
             public const string SETTINGSCOLLECTION = "CodeSceneExtension";
-            public const string ACCEPTEDTERMSPROPERTY = "AcceptedTerms";
         }
 
         public class Telemetry
@@ -67,12 +66,10 @@ namespace Codescene.VSExtension.Core.Consts
 
             public const string OPENDOCSPANEL = "docs/open-interactive-panel";
 
-            public const string OPENSETTINGS = "control-center/open-settings";
-            public const string OPENLINK = "control-center/open-link";
+            public const string OPENSETTINGS = "code-health-monitor/open-settings";
+            public const string OPENLINK = "code-health-monitor/open-link";
 
             public const string MONITORVISIBILITY = "code-health-monitor/visibility";
-
-            public const string ANALYSISPERFORMANCE = "analysis/performance";
 
             public const string AIREFACTOR = "ai/refactor";
             public const string AISTAGEREQUESTED = "requested";
@@ -86,8 +83,6 @@ namespace Codescene.VSExtension.Core.Consts
             public const string AISTAGEDISCARDED = "discarded";
             public const string AISTAGEFAILED = "failed";
             public const string AISTAGECANCELLED = "cancelled";
-
-            public const string REVOKETERMS = "terms/revoke";
 
             public const string REPOSITORYPATHS = "repository-paths";
 

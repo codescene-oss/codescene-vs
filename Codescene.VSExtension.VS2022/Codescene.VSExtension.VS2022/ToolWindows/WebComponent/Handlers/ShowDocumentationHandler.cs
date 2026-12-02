@@ -13,18 +13,13 @@ using Codescene.VSExtension.Core.Models.WebComponent.Data;
 using Codescene.VSExtension.Core.Models.WebComponent.Message;
 using Codescene.VSExtension.Core.Models.WebComponent.Model;
 using Codescene.VSExtension.Core.Models.WebComponent.Payload;
+using Codescene.VSExtension.Core.Util;
 using Codescene.VSExtension.VS2022.Application.Services;
 using Community.VisualStudio.Toolkit;
 using Microsoft.VisualStudio.Shell;
 using static Codescene.VSExtension.Core.Consts.WebComponentConstants;
 
 namespace Codescene.VSExtension.VS2022.ToolWindows.WebComponent.Handlers;
-
-public static class DocsEntryPoint
-{
-    public const string DiagnosticItem = "diagnostic-item";
-    public const string CodeHealthMonitor = "code-health-monitor";
-}
 
 [Export(typeof(ShowDocumentationHandler))]
 [PartCreationPolicy(CreationPolicy.Shared)]
@@ -78,10 +73,12 @@ public class ShowDocumentationHandler
 
         package.JoinableTaskFactory.RunAsync(async () =>
         {
+            var displayName = DocumentationTelemetryMapper.MapCategoryToDisplayName(category);
+
             var additionalData = new Dictionary<string, object>
             {
                 { "source", entryPoint },
-                { "category", category },
+                { "category", displayName },
             };
 
             var telemetryManager = await VS.GetMefServiceAsync<ITelemetryManager>();

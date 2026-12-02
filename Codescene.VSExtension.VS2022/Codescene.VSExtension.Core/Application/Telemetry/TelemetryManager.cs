@@ -32,6 +32,9 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
         private readonly TelemetryRoutingGate<QueuedEvent> _gate;
         private readonly ConcurrentDictionary<Task, byte> _inFlight = new ConcurrentDictionary<Task, byte>();
         private readonly string _sessionId = Guid.NewGuid().ToString();
+        private readonly object _sessionLock = new object();
+        private bool _sessionStarted;
+        private bool _sessionEnded;
 
         [ImportingConstructor]
         public TelemetryManager(
@@ -84,13 +87,19 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
                 return;
             }
 
-            var item = new QueuedEvent(eventName, additionalEventData, DateTime.UtcNow.ToString("o"));
-            if (_gate.TryEnqueue(item))
+            var start = TakeSessionStart();
+            if (start != null)
+            {
+                await DispatchAsync(start, cancellationToken).ConfigureAwait(false);
+            }
+
+            if (eventName == Constants.Telemetry.SESSIONSTARTED)
             {
                 return;
             }
 
-            await TrackAsync(item, cancellationToken).ConfigureAwait(false);
+            var item = new QueuedEvent(eventName, additionalEventData, DateTime.UtcNow.ToString("o"));
+            await DispatchAsync(item, cancellationToken).ConfigureAwait(false);
         }
 
         public int HoldRouting() => _gate.Hold();
@@ -99,7 +108,8 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
 
         public async Task EndSessionAsync(TimeSpan timeout)
         {
-            if (IsTelemetryAllowed())
+            var shouldSendEnd = TakeSessionEnd();
+            if (shouldSendEnd && IsTelemetryAllowed())
             {
                 var item = new QueuedEvent(Constants.Telemetry.SESSIONENDED, null, DateTime.UtcNow.ToString("o"));
                 if (!_gate.TryEnqueue(item))
@@ -132,6 +142,55 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
             }
         }
 
+        private QueuedEvent TakeSessionStart()
+        {
+            lock (_sessionLock)
+            {
+                if (_sessionStarted || _sessionEnded)
+                {
+                    return null;
+                }
+
+                _sessionStarted = true;
+                return new QueuedEvent(Constants.Telemetry.SESSIONSTARTED, null, DateTime.UtcNow.ToString("o"));
+            }
+        }
+
+        private bool TakeSessionEnd()
+        {
+            lock (_sessionLock)
+            {
+                if (!_sessionStarted || _sessionEnded)
+                {
+                    return false;
+                }
+
+                _sessionEnded = true;
+                return true;
+            }
+        }
+
+        private void ForgetDroppedSessionStart()
+        {
+            lock (_sessionLock)
+            {
+                if (!_sessionEnded)
+                {
+                    _sessionStarted = false;
+                }
+            }
+        }
+
+        private async Task DispatchAsync(QueuedEvent item, CancellationToken cancellationToken)
+        {
+            if (_gate.TryEnqueue(item))
+            {
+                return;
+            }
+
+            await TrackAsync(item, cancellationToken).ConfigureAwait(false);
+        }
+
         private Task TrackAsync(QueuedEvent item, CancellationToken cancellationToken)
         {
             var task = PostAsync(item, cancellationToken);
@@ -146,6 +205,11 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
             {
                 if (!IsTelemetryAllowed())
                 {
+                    if (item.Name == Constants.Telemetry.SESSIONSTARTED)
+                    {
+                        ForgetDroppedSessionStart();
+                    }
+
                     return;
                 }
 
