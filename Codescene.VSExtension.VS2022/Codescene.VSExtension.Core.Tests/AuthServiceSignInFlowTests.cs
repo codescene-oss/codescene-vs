@@ -1,5 +1,6 @@
 // Copyright (c) CodeScene. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -157,6 +158,60 @@ namespace Codescene.VSExtension.Core.Tests
                     It.Is<Dictionary<string, object>>(d => (string)d["error-code"] == "auth/timeout"),
                     It.IsAny<CancellationToken>()),
                 Times.Once);
+        }
+
+        [TestMethod]
+        public async Task SignIn_ThrowsAfterTheStatusReachedSigningIn_SendsSignInFailedOnlyFromTheTransition()
+        {
+            var kit = new AuthServiceKit(_bundle);
+            kit.AuthClient.Setup(x => x.AuthLoginAsync(It.IsAny<CancellationToken>()))
+                .Returns(() =>
+                {
+                    kit.RaiseStatus("signing-in");
+                    return Task.FromResult(kit.Login());
+                });
+            kit.Host.Setup(x => x.OpenExternalAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("no browser"));
+            kit.Start();
+
+            await kit.Service.SignInAsync();
+            kit.RaiseStatus("signed-out-timeout");
+            await kit.IdleAsync();
+
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Once);
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.Is<Dictionary<string, object>>(d => (string)d["error-code"] == "auth/timeout"), It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task SignIn_ThrowsAfterLoginReturnedBeforeAnyStatus_SendsSignInFailedOnlyFromTheTransition()
+        {
+            var kit = new AuthServiceKit(_bundle);
+            kit.AuthClient.Setup(x => x.AuthLoginAsync(It.IsAny<CancellationToken>())).ReturnsAsync(kit.Login());
+            kit.Host.Setup(x => x.OpenExternalAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("no browser"));
+            kit.Start();
+
+            await kit.Service.SignInAsync();
+            kit.RaiseStatus("signing-in");
+            kit.RaiseStatus("signed-out-timeout");
+            await kit.IdleAsync();
+
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Once);
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.Is<Dictionary<string, object>>(d => (string)d["error-code"] == "auth/timeout"), It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task SignIn_LoginCouldNotStart_SendsSignInFailedOnceEvenWhenTheServerRepublishes()
+        {
+            var kit = new AuthServiceKit(_bundle);
+            kit.AuthClient.Setup(x => x.AuthLoginAsync(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new DevtoolsException("auth error", -32803, null, "auth/port-unavailable"));
+            kit.Start();
+
+            await kit.Service.SignInAsync();
+            kit.RaiseStatus("signed-out-with-error");
+            await kit.IdleAsync();
+
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Once);
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.Is<Dictionary<string, object>>(d => (string)d["error-code"] == "auth/port-unavailable"), It.IsAny<CancellationToken>()), Times.Once);
         }
 
         private static JObject LoginWith(string loginId, string authorizeUrl)

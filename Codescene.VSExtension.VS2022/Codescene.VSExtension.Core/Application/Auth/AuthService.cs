@@ -335,6 +335,8 @@ namespace Codescene.VSExtension.Core.Application.Auth
                     return;
                 }
 
+                NoteSigningIn(status);
+
                 startAccountLoad = PrepareAccountLoad(status, reloadAccountData);
                 if (_reauthorizeLoginId != null && !AuthStatusFields.ReauthorizeNeeded(status))
                 {

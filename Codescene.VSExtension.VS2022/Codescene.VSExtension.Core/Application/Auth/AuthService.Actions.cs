@@ -11,6 +11,7 @@ namespace Codescene.VSExtension.Core.Application.Auth
     {
         private string _reauthorizeLoginId;
         private bool _signInBannerHidden;
+        private int _signingInEpoch;
 
         public async Task SignInAsync()
         {
@@ -25,6 +26,10 @@ namespace Codescene.VSExtension.Core.Application.Auth
                 _syncOnSignIn = true;
                 _loginEpoch++;
                 epoch = _loginEpoch;
+                if (AuthStatusFields.State(_status) == AuthConstants.States.SIGNINGIN)
+                {
+                    _signingInEpoch = epoch;
+                }
             }
 
             StartFlow(AuthConstants.FlowKinds.SIGNIN);
@@ -44,6 +49,10 @@ namespace Codescene.VSExtension.Core.Application.Auth
                     shouldOpen = epoch == _loginEpoch;
                     loginId = login?["login-id"]?.Value<string>();
                     authorizeUrl = login?["authorize-url"]?.Value<string>();
+                    if (loginId != null)
+                    {
+                        _signingInEpoch = epoch;
+                    }
                 }
 
                 if (!shouldOpen)
@@ -59,9 +68,12 @@ namespace Codescene.VSExtension.Core.Application.Auth
             }
             catch (Exception ex)
             {
-                var code = AuthErrors.Code(ex);
-                var telemetry = AuthTelemetryEvents.SignInFailed(code);
-                await _telemetry.SendTelemetryAsync(telemetry.Key, telemetry.Value).ConfigureAwait(false);
+                if (!SigningInReached(epoch))
+                {
+                    var code = AuthErrors.Code(ex);
+                    var telemetry = AuthTelemetryEvents.SignInFailed(code);
+                    await _telemetry.SendTelemetryAsync(telemetry.Key, telemetry.Value).ConfigureAwait(false);
+                }
             }
         }
 
@@ -363,6 +375,22 @@ namespace Codescene.VSExtension.Core.Application.Auth
             }
 
             await _host.OpenServerSettingAsync().ConfigureAwait(false);
+        }
+
+        private void NoteSigningIn(JObject status)
+        {
+            if (AuthStatusFields.State(status) == AuthConstants.States.SIGNINGIN)
+            {
+                _signingInEpoch = _loginEpoch;
+            }
+        }
+
+        private bool SigningInReached(int epoch)
+        {
+            lock (_gate)
+            {
+                return _signingInEpoch == epoch;
+            }
         }
 
         private bool IsEnabled()
