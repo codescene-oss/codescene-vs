@@ -278,7 +278,7 @@ internal class WebComponentMessageHandler
             payload.Fn?.Name,
             payload.Fn?.Range),
         fn,
-        DocsEntryPoint.CodeHealthMonitor);
+        DocsEntryPoint.CodeHealthDetails);
     }
 
     private async Task HandleRequestAndPresentRefactoringAsync(MessageObj<JToken> msgObject, ILogger logger)

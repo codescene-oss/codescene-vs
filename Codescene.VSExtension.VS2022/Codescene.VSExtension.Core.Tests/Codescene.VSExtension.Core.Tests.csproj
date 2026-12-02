@@ -6,7 +6,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
-		<NoWarn>$(NoWarn);VSTHRD002;VSTHRD003;VSTHRD103;VSTHRD110;VSTHRD200;CS8602;CS8604;CS8618</NoWarn>
+		<NoWarn>$(NoWarn);VSTHRD002;VSTHRD003;VSTHRD103;VSTHRD110;VSTHRD200;CS8602;CS8604;CS8618;MSTEST0032</NoWarn>
 	</PropertyGroup>
 
 	<ItemGroup>

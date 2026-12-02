@@ -20,12 +20,6 @@ using static Codescene.VSExtension.Core.Consts.WebComponentConstants;
 
 namespace Codescene.VSExtension.VS2022.ToolWindows.WebComponent.Handlers;
 
-public static class DocsEntryPoint
-{
-    public const string DiagnosticItem = "diagnostic-item";
-    public const string CodeHealthMonitor = "code-health-monitor";
-}
-
 [Export(typeof(ShowDocumentationHandler))]
 [PartCreationPolicy(CreationPolicy.Shared)]
 public class ShowDocumentationHandler
