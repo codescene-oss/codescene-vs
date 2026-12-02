@@ -86,7 +86,6 @@
     <Compile Include="Commands\CopyDeviceIdCommand.cs" />
     <Compile Include="Commands\OpenCodeSceneToolWindowCommand.cs" />
     <Compile Include="Commands\ReauthorizeCommand.cs" />
-    <Compile Include="Commands\RevokeTermsCommand.cs" />
     <Compile Include="Commands\TestConnectivityCommand.cs" />
     <Compile Include="Tagger\UnderlineTaggerTooltipParams.cs" />
     <Compile Include="Handlers\AgentAvailabilityBinder.cs" />

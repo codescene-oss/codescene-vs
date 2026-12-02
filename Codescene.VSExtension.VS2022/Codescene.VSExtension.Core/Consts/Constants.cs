@@ -56,7 +56,6 @@ namespace Codescene.VSExtension.Core.Consts
             public const string VIEWTERMS = "View Terms & Policies";
             public const string TERMSINFO = "By using this extension you agree to CodeScene's Terms and Privacy Policy";
             public const string SETTINGSCOLLECTION = "CodeSceneExtension";
-            public const string ACCEPTEDTERMSPROPERTY = "AcceptedTerms";
         }
 
         public class Telemetry
@@ -84,8 +83,6 @@ namespace Codescene.VSExtension.Core.Consts
             public const string AISTAGEDISCARDED = "discarded";
             public const string AISTAGEFAILED = "failed";
             public const string AISTAGECANCELLED = "cancelled";
-
-            public const string REVOKETERMS = "terms/revoke";
 
             public const string REPOSITORYPATHS = "repository-paths";
 
