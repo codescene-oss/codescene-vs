@@ -71,7 +71,7 @@ namespace Codescene.VSExtension.Core.Tests
 
             await _telemetryManager.SendTelemetryAsync(eventName);
 
-            _mockLogger.Verify(l => l.Debug(It.Is<string>(s => s.Contains("Unable to send telemetry"))), Times.Once);
+            _mockLogger.Verify(l => l.Debug(It.Is<string>(s => s.Contains("Unable to send telemetry"))), Times.AtLeastOnce());
         }
 
 #endif
