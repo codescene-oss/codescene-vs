@@ -34,7 +34,7 @@ namespace Codescene.VSExtension.Core.Tests
             var stages = fields.Where(f => f.Name.StartsWith("AISTAGE", StringComparison.Ordinal))
                 .Select(f => $"{Constants.Telemetry.AIREFACTOR}/{f.GetRawConstantValue()}");
             var events = fields.Where(f => !f.Name.StartsWith("AISTAGE", StringComparison.Ordinal) && !NonEventFields.Contains(f.Name))
-                .Select(f => (string)f.GetRawConstantValue() !);
+                .Select(f => f.GetRawConstantValue()).OfType<string>();
 
             var actual = events.Concat(stages).ToArray();
 
