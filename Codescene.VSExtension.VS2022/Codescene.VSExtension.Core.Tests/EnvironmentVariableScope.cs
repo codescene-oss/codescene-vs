@@ -13,15 +13,7 @@ namespace Codescene.VSExtension.Core.Tests
         {
             _name = name;
             _originalValue = Environment.GetEnvironmentVariable(name);
-
-            if (value == null)
-            {
-                Environment.SetEnvironmentVariable(name, null);
-            }
-            else
-            {
-                Environment.SetEnvironmentVariable(name, value);
-            }
+            Environment.SetEnvironmentVariable(name, value);
         }
 
         public void Dispose()

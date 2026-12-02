@@ -214,6 +214,28 @@ namespace Codescene.VSExtension.Core.Tests
             kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.Is<Dictionary<string, object>>(d => (string)d["error-code"] == "auth/port-unavailable"), It.IsAny<CancellationToken>()), Times.Once);
         }
 
+        [TestMethod]
+        public async Task SignIn_RapidAttemptsWithStaleLoginReturn_SendsSignInFailedOnlyFromTransition()
+        {
+            var kit = new AuthServiceKit(_bundle);
+            var first = new TaskCompletionSource<JObject>();
+            var second = new TaskCompletionSource<JObject>();
+            var logins = new Queue<Task<JObject>>(new[] { first.Task, second.Task });
+            kit.AuthClient.Setup(x => x.AuthLoginAsync(It.IsAny<CancellationToken>())).Returns(() => logins.Dequeue());
+            kit.Start();
+
+            var signIn1 = kit.Service.SignInAsync();
+            var signIn2 = kit.Service.SignInAsync();
+            kit.RaiseStatus("signing-in");
+            first.SetResult(kit.Login());
+            second.SetException(new DevtoolsException("auth error", -32803, null, "auth/rpc-error"));
+            await Task.WhenAll(signIn1.ContinueWith(_ => { }), signIn2.ContinueWith(_ => { }));
+            kit.RaiseStatus("signed-out-timeout");
+            await kit.IdleAsync();
+
+            kit.Telemetry.Verify(x => x.SendTelemetryAsync(Constants.Telemetry.AUTHSIGNINFAILED, It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
+
         private static JObject LoginWith(string loginId, string authorizeUrl)
         {
             var login = (JObject)_bundle.Fixture("login-pending", "full", FixtureForm.Wire);

@@ -293,6 +293,23 @@ namespace Codescene.VSExtension.Core.Tests
             CollectionAssert.AreEqual(new[] { "vs/session/started", "vs/docs/open-interactive-panel" }, Names());
         }
 
+        [TestMethod]
+        public async Task EndSessionAsync_WithTelemetryDisabledAfterStart_BlocksLaterSessionStart()
+        {
+            await _manager.SendTelemetryAsync("session/started");
+            TelemetryUtils.TelemetryEnabledOverrideForTests = false;
+
+            await _manager.EndSessionAsync(TimeSpan.FromSeconds(3));
+
+            TelemetryUtils.TelemetryEnabledOverrideForTests = true;
+            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await WaitForSentAsync(2);
+
+            CollectionAssert.AreEqual(new[] { "vs/session/started", "vs/docs/open-interactive-panel" }, Names());
+            Assert.AreEqual(1, Names().Count(n => n == "vs/session/started"));
+            Assert.AreEqual(0, Names().Count(n => n == "vs/session/ended"));
+        }
+
         private TelemetryManager CreateManager(TimeSpan routingBound)
         {
             var metadata = new Mock<IExtensionMetadataProvider>();

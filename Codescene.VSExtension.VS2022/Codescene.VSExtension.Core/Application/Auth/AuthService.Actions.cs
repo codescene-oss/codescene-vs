@@ -51,7 +51,7 @@ namespace Codescene.VSExtension.Core.Application.Auth
                     authorizeUrl = login?["authorize-url"]?.Value<string>();
                     if (loginId != null)
                     {
-                        _signingInEpoch = epoch;
+                        _signingInEpoch = Math.Max(_signingInEpoch, epoch);
                     }
                 }
 
@@ -381,7 +381,7 @@ namespace Codescene.VSExtension.Core.Application.Auth
         {
             if (AuthStatusFields.State(status) == AuthConstants.States.SIGNINGIN)
             {
-                _signingInEpoch = _loginEpoch;
+                _signingInEpoch = Math.Max(_signingInEpoch, _loginEpoch);
             }
         }
 

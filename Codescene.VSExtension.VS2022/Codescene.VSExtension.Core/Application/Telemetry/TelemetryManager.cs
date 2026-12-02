@@ -108,7 +108,8 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
 
         public async Task EndSessionAsync(TimeSpan timeout)
         {
-            if (IsTelemetryAllowed() && TakeSessionEnd())
+            var shouldSendEnd = TakeSessionEnd();
+            if (shouldSendEnd && IsTelemetryAllowed())
             {
                 var item = new QueuedEvent(Constants.Telemetry.SESSIONENDED, null, DateTime.UtcNow.ToString("o"));
                 if (!_gate.TryEnqueue(item))
