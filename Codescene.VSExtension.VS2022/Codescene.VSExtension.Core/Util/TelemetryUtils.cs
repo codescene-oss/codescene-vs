@@ -15,6 +15,7 @@ namespace Codescene.VSExtension.Core.Util
     {
         private const string VsCommonSqmRelativePathTemplate = @"SOFTWARE\Wow6432Node\Microsoft\VSCommon\{0}\SQM";
         private const string OptInValueName = "OptIn";
+        private const string InternalEnvironmentVariable = "X_CODESCENE_INTERNAL";
         private static readonly string[] FallbackVsCommonVersionFolders = { "18.0", "17.0" };
 
         private static bool? _telemetryEnabledOverrideForTests;
@@ -39,6 +40,7 @@ namespace Codescene.VSExtension.Core.Util
                 EditorVersion = editorVersion,
                 EventName = $"{Constants.Telemetry.SOURCEIDE}/{eventName}",
                 ExtensionVersion = version,
+                Internal = InternalFlag(Environment.GetEnvironmentVariable(InternalEnvironmentVariable)),
             };
         }
 
@@ -105,6 +107,11 @@ namespace Codescene.VSExtension.Core.Util
                 logger?.Debug($"Unable to check if telemetry is enabled: {e.Message}. Defaulting to false.");
                 return false;
             }
+        }
+
+        internal static bool? InternalFlag(string environmentValue)
+        {
+            return !string.IsNullOrWhiteSpace(environmentValue) ? true : null;
         }
 
         internal static string GetVsCommonRegistryVersionFolder(string editorVersion)

@@ -67,5 +67,43 @@ namespace Codescene.VSExtension.Core.Tests
         {
             Assert.IsNull(TelemetryUtils.GetVsCommonRegistryVersionFolder(editorVersion));
         }
+
+        [TestMethod]
+        [DataRow(null, null)]
+        [DataRow("", null)]
+        [DataRow("   ", null)]
+        [DataRow("1", true)]
+        [DataRow("true", true)]
+        [DataRow("0", true)]
+        public void InternalFlag_IsTrueOnlyForANonBlankValue(string? environmentValue, bool? expected)
+        {
+            Assert.AreEqual(expected, TelemetryUtils.InternalFlag(environmentValue));
+        }
+
+        [TestMethod]
+        [DoNotParallelize]
+        public void GetTelemetryEventJson_WhenXCodesceneInternalIsSet_SendsInternalTrue()
+        {
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", "1"))
+            {
+                var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson("test-event", null, "1.0.0"));
+
+                Assert.AreEqual(JTokenType.Boolean, obj["internal"]?.Type);
+                var internalValue = obj["internal"];
+                Assert.IsTrue(internalValue.Value<bool>());
+            }
+        }
+
+        [TestMethod]
+        [DoNotParallelize]
+        public void GetTelemetryEventJson_WhenXCodesceneInternalIsBlank_OmitsInternal()
+        {
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", "   "))
+            {
+                var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson("test-event", null, "1.0.0"));
+
+                Assert.IsNull(obj["internal"]);
+            }
+        }
     }
 }
