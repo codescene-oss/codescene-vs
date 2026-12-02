@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Codescene.VSExtension.Core.Consts;
 
-namespace Codescene.VSExtension.VS2022.Util;
+namespace Codescene.VSExtension.Core.Util;
 
 public static class DocumentationMappings
 {
