@@ -66,8 +66,8 @@ namespace Codescene.VSExtension.Core.Consts
 
             public const string OPENDOCSPANEL = "docs/open-interactive-panel";
 
-            public const string OPENSETTINGS = "control-center/open-settings";
-            public const string OPENLINK = "control-center/open-link";
+            public const string OPENSETTINGS = "code-health-monitor/open-settings";
+            public const string OPENLINK = "code-health-monitor/open-link";
 
             public const string MONITORVISIBILITY = "code-health-monitor/visibility";
 

@@ -1,5 +1,6 @@
 // Copyright (c) CodeScene. All rights reserved.
 
+using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Util;
 using Newtonsoft.Json.Linq;
 
@@ -104,6 +105,16 @@ namespace Codescene.VSExtension.Core.Tests
 
                 Assert.IsNull(obj["internal"]);
             }
+        }
+
+        [TestMethod]
+        [DataRow(Constants.Telemetry.OPENSETTINGS, "vs/code-health-monitor/open-settings")]
+        [DataRow(Constants.Telemetry.OPENLINK, "vs/code-health-monitor/open-link")]
+        public void CodeHealthMonitorEvents_AreNamedInTheCodeHealthMonitorArea(string eventName, string expected)
+        {
+            var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson(eventName, null, "1.0.0"));
+
+            Assert.AreEqual(expected, (string?)obj["event-name"]);
         }
     }
 }
