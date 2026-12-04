@@ -160,7 +160,7 @@ namespace Codescene.VSExtension.Core.Tests
                 return null;
             }
 
-            return _paths.Where(p => p != null) !;
+            return _paths.OfType<string>();
         }
 
         public string GetActiveDocumentPath()

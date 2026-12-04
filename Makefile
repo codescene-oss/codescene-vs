@@ -84,7 +84,7 @@ format-all:
 	$(call call_cached,$(CACHE_KEY),dotnet.exe format Codescene.VSExtension.VS2022/Codescene.VSExtension.sln) > format.log 2>&1 && del format.log || (type format.log && del format.log && exit /b 1)
 
 format-check:
-	$(call call_cached,$(CACHE_KEY),dotnet.exe format Codescene.VSExtension.VS2022/Codescene.VSExtension.sln --verify-no-changes) > format-check.log 2>&1 && del format-check.log || (type format.log && del format-check.log && exit /b 1)
+	$(call call_cached,$(CACHE_KEY),dotnet.exe format Codescene.VSExtension.VS2022/Codescene.VSExtension.sln --verify-no-changes) > format-check.log 2>&1 && del format-check.log || (type format-check.log && del format-check.log && exit /b 1)
 
 class-size-mine:
 	@$(call call_cached,$(CACHE_KEY),pwsh.exe -File .github/check-class-size-mine.ps1)
