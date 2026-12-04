@@ -1,4 +1,4 @@
-﻿// Copyright (c) CodeScene. All rights reserved.
+// Copyright (c) CodeScene. All rights reserved.
 
 using System;
 using System.Collections.Generic;
