@@ -27,9 +27,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
 
         public string CliFileFullPath => Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), CliFileName);
 
-        public string RequiredAgentVersion => "1.1.13";
+        public string RequiredAgentVersion => "1.2.0";
 
-        public string RequiredAgentBinarySha256 => "02baa47e48b044a89f936b897e57b63430d45f0dcdfd83fb87485d35df33e855";
+        public string RequiredAgentBinarySha256 => "ce45f087d27f3e8d64345c0e6f930eae943945a8a1b12b0185f1ff80d3e2fefc";
 
         public string AgentFileName => "cs-agent.exe";
 
