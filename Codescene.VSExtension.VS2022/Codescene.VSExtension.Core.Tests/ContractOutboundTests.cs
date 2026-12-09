@@ -77,11 +77,12 @@ namespace Codescene.VSExtension.Core.Tests
                     Text(fixtureEvent, "extension-version"),
                     full ? "18.1.1" : null);
                 telemetryEvent.SessionId = full ? Text(fixtureEvent, "session-id") : null;
+                telemetryEvent.EventTime = full ? Text(fixtureEvent, "event-time") : null;
                 telemetryEvent.ProcessPlatform = full ? TelemetryUtils.ProcessPlatform() : null;
                 telemetryEvent.ProcessArch = full ? TelemetryUtils.ProcessArch() : null;
                 var repositoryPaths = full ? Required(fixtureEvent, "repository-paths").ToObject<string[]>() : null;
                 var eventJson = TelemetryUtils.GetTelemetryEventJson(telemetryEvent, additionalEventData, repositoryPaths);
-                await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
+                await harness.Client.TelemetryAsync(TelemetryUtils.ParseTelemetryEventPayload(eventJson));
                 var sent = await WaitForAsync(server.Telemetry.Task);
 
                 var expectedEvent = (JObject)fixtureEvent.DeepClone();
@@ -145,7 +146,7 @@ namespace Codescene.VSExtension.Core.Tests
                 var (server, harness) = await StartHarnessAsync();
 
                 var eventJson = TelemetryUtils.GetTelemetryEventJson("fake-event", null, "0.0.0-fake");
-                await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
+                await harness.Client.TelemetryAsync(TelemetryUtils.ParseTelemetryEventPayload(eventJson));
                 var sent = await WaitForAsync(server.Telemetry.Task);
 
                 var sentEvent = (JObject)Required(sent, "event");

@@ -11,6 +11,18 @@ namespace Codescene.VSExtension.Core.Tests
     public class TelemetryUtilsTests
     {
         [TestMethod]
+        public void ParseTelemetryEventPayload_KeepsTheEventTimeStringAsBuilt()
+        {
+            var telemetryEvent = TelemetryUtils.CreateTelemetryEvent("test-event", "device-123", "1.0.0");
+            telemetryEvent.EventTime = "2026-01-15T10:30:00.0000000Z";
+
+            var payload = TelemetryUtils.ParseTelemetryEventPayload(TelemetryUtils.GetTelemetryEventJson(telemetryEvent, null, null));
+
+            Assert.AreEqual(JTokenType.String, payload["event-time"]?.Type);
+            Assert.AreEqual("2026-01-15T10:30:00.0000000Z", (string)payload["event-time"]);
+        }
+
+        [TestMethod]
         public void GetTelemetryEventJson_ReturnsValidJsonWithExpectedFields()
         {
             var json = TelemetryUtils.GetTelemetryEventJson("test-event", "device-123", "1.0.0", "18.1.1");
