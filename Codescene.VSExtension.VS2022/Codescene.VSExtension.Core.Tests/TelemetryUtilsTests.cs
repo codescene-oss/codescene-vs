@@ -52,6 +52,12 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public void ProcessArch_FallsBackToTheLowerCaseEnumName_ForOtherArchitectures()
+        {
+            Assert.AreEqual("42", TelemetryUtils.ProcessArch((Architecture)42));
+        }
+
+        [TestMethod]
         public void GetTelemetryEventJson_OmitsProcessPlatformArchAndIdeProduct_WhenUnset()
         {
             var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson("test-event", "device-123", "1.0.0"));
