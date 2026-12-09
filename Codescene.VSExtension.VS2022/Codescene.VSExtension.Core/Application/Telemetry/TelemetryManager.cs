@@ -27,11 +27,10 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
         private readonly IIdeServerClient _client;
         private readonly Lazy<IAuthService> _authService;
         private readonly IExtensionMetadataProvider _extensionMetadataProvider;
-        private readonly ISettingsProvider _settingsProvider;
+        private readonly ITelemetryContextProvider _telemetryContext;
         private readonly ITelemetryRepositoryPaths _repositoryPaths;
         private readonly TelemetryRoutingGate<QueuedEvent> _gate;
         private readonly ConcurrentDictionary<Task, byte> _inFlight = new ConcurrentDictionary<Task, byte>();
-        private readonly string _sessionId = Guid.NewGuid().ToString();
         private readonly object _sessionLock = new object();
         private bool _sessionStarted;
         private bool _sessionEnded;
@@ -43,8 +42,9 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
             IExtensionMetadataProvider extensionMetadataProvider,
             [Import(AllowDefault = true)] ISettingsProvider settingsProvider = null,
             [Import(AllowDefault = true)] ITelemetryRepositoryPaths repositoryPaths = null,
-            [Import(AllowDefault = true)] Lazy<IAuthService> authService = null)
-            : this(logger, client, extensionMetadataProvider, settingsProvider, repositoryPaths, authService, null)
+            [Import(AllowDefault = true)] Lazy<IAuthService> authService = null,
+            [Import(AllowDefault = true)] ITelemetryContextProvider telemetryContext = null)
+            : this(logger, client, extensionMetadataProvider, settingsProvider, repositoryPaths, authService, null, telemetryContext)
         {
         }
 
@@ -55,13 +55,14 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
             ISettingsProvider settingsProvider,
             ITelemetryRepositoryPaths repositoryPaths,
             Lazy<IAuthService> authService,
-            TimeSpan? routingBound)
+            TimeSpan? routingBound,
+            ITelemetryContextProvider telemetryContext = null)
         {
             _logger = logger;
             _client = client;
             _authService = authService;
             _extensionMetadataProvider = extensionMetadataProvider;
-            _settingsProvider = settingsProvider;
+            _telemetryContext = telemetryContext ?? new TelemetryContextProvider(logger, extensionMetadataProvider, settingsProvider);
             _repositoryPaths = repositoryPaths;
             _gate = new TelemetryRoutingGate<QueuedEvent>(
                 item => _ = TrackAsync(item, CancellationToken.None),
@@ -69,7 +70,7 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
                 routingBound);
         }
 
-        internal string SessionId => _sessionId;
+        internal string SessionId => _telemetryContext.SessionId;
 
         /// <summary>
         /// Sends a telemetry event with the specified event name and optional additional data.
@@ -82,6 +83,7 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
         /// </remarks>
         public async Task SendTelemetryAsync(string eventName, Dictionary<string, object> additionalEventData = null, CancellationToken cancellationToken = default)
         {
+            _ = _client.UpdateTelemetryContextAsync(CancellationToken.None);
             if (!IsTelemetryAllowed())
             {
                 return;
@@ -222,7 +224,7 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
                     _extensionMetadataProvider.GetVersion(),
                     _extensionMetadataProvider.GetEditorVersion());
                 telemetryEvent.EventTime = item.EventTime;
-                telemetryEvent.SessionId = _sessionId;
+                telemetryEvent.SessionId = _telemetryContext.SessionId;
                 telemetryEvent.ProcessPlatform = TelemetryUtils.ProcessPlatform();
                 telemetryEvent.ProcessArch = TelemetryUtils.ProcessArch();
 
@@ -283,20 +285,7 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
             }
         }
 
-        private bool IsTelemetryAllowed()
-        {
-            if (TelemetryUtils.TelemetryEnabledOverrideForTests.HasValue)
-            {
-                return TelemetryUtils.TelemetryEnabledOverrideForTests.Value;
-            }
-
-            if (_settingsProvider != null && !_settingsProvider.EnableTelemetry)
-            {
-                return false;
-            }
-
-            return TelemetryUtils.IsTelemetryEnabled(_logger, _extensionMetadataProvider.GetEditorVersion());
-        }
+        private bool IsTelemetryAllowed() => _telemetryContext.IsTelemetryAllowed();
 
         private sealed class QueuedEvent
         {

@@ -82,6 +82,14 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public void SummarizeRequest_TelemetryContextUsesTheConsent()
+        {
+            Assert.Contains("telemetryEnabled=False", IdeServerLog.SummarizeRequest(
+                "cs-ide/telemetry-context",
+                new TelemetryContextParams { TelemetryEnabled = false }));
+        }
+
+        [TestMethod]
         public void SummarizeRequest_TelemetryUsesEventName()
         {
             var summary = IdeServerLog.SummarizeRequest(
