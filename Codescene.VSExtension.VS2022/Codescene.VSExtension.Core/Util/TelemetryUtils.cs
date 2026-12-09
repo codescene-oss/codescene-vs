@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Models.Cli.Telemetry;
@@ -106,6 +107,35 @@ namespace Codescene.VSExtension.Core.Util
             {
                 logger?.Debug($"Unable to check if telemetry is enabled: {e.Message}. Defaulting to false.");
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Gets the operating system platform in the vocabulary the other IDE extensions send (Node's <c>process.platform</c>).
+        /// Visual Studio runs on Windows only.
+        /// </summary>
+        public static string ProcessPlatform() => "win32";
+
+        /// <summary>
+        /// Gets the CPU architecture of the Visual Studio process in the vocabulary the other IDE extensions send (Node's <c>process.arch</c>).
+        /// </summary>
+        /// <returns>The architecture, for example <c>x64</c> or <c>arm64</c>.</returns>
+        public static string ProcessArch() => ProcessArch(RuntimeInformation.ProcessArchitecture);
+
+        internal static string ProcessArch(Architecture architecture)
+        {
+            switch (architecture)
+            {
+                case Architecture.X64:
+                    return "x64";
+                case Architecture.X86:
+                    return "ia32";
+                case Architecture.Arm64:
+                    return "arm64";
+                case Architecture.Arm:
+                    return "arm";
+                default:
+                    return architecture.ToString().ToLowerInvariant();
             }
         }
 

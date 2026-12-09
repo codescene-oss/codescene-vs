@@ -21,6 +21,18 @@ namespace Codescene.VSExtension.Core.Models.Cli.Telemetry
         [JsonProperty("extension-version", NullValueHandling = NullValueHandling.Ignore)]
         public string ExtensionVersion { get; set; }
 
+        /// <summary>
+        /// Gets or sets the JetBrains product. The contract has only JetBrains send it, so Visual Studio leaves it unset.
+        /// </summary>
+        [JsonProperty("ide-product", NullValueHandling = NullValueHandling.Ignore)]
+        public string IdeProduct { get; set; }
+
+        [JsonProperty("process-platform", NullValueHandling = NullValueHandling.Ignore)]
+        public string ProcessPlatform { get; set; }
+
+        [JsonProperty("process-arch", NullValueHandling = NullValueHandling.Ignore)]
+        public string ProcessArch { get; set; }
+
         [JsonProperty("internal", NullValueHandling = NullValueHandling.Ignore)]
         public bool? Internal { get; set; }
 
