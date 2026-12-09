@@ -54,6 +54,34 @@ namespace Codescene.VSExtension.Core.Tests
             _mockClient.Verify(x => x.TelemetryAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
+        [TestMethod]
+        [DoNotParallelize]
+        public async Task SendTelemetryAsync_WhenTelemetryIsDisabled_StillUpdatesTheServerContext()
+        {
+            TelemetryUtils.TelemetryEnabledOverrideForTests = false;
+
+            await _telemetryManager.SendTelemetryAsync("event");
+
+            _mockClient.Verify(x => x.UpdateTelemetryContextAsync(It.IsAny<CancellationToken>()), Times.Once);
+            _mockClient.Verify(x => x.TelemetryAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task SendTelemetryAsync_UsesTheSessionIdOfTheSharedContext()
+        {
+            object? sent = null;
+            _mockClient.Setup(x => x.TelemetryAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()))
+                .Callback<object, CancellationToken>((payload, _) => sent = payload)
+                .Returns(Task.CompletedTask);
+            var context = new TelemetryContextProvider(_mockLogger.Object, _mockMetadataProvider.Object);
+            var manager = new TelemetryManager(_mockLogger.Object, _mockClient.Object, _mockMetadataProvider.Object, telemetryContext: context);
+
+            await manager.SendTelemetryAsync("event");
+
+            Assert.AreEqual(context.SessionId, manager.SessionId);
+            Assert.AreEqual(context.SessionId, (string?)Newtonsoft.Json.Linq.JObject.FromObject(sent!)["session-id"]);
+        }
+
         [TestCleanup]
         public void TearDown()
         {

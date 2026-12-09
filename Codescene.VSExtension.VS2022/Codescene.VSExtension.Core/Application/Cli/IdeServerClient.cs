@@ -13,6 +13,7 @@ using Codescene.VSExtension.Core.Exceptions;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
+using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
 using Codescene.VSExtension.Core.Models.Cli.Review;
 using Codescene.VSExtension.Core.Models.Cli.Rpc;
@@ -34,6 +35,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
         private readonly ILogger _logger;
         private readonly IIdeServerProcessFactory _processFactory;
         private readonly ISettingsProvider _settingsProvider;
+        private readonly ITelemetryContextProvider _telemetryContext;
         private readonly TimeSpan _startupTimeout;
         private readonly object _gate = new object();
         private readonly RpcNotifications _notifications;
@@ -52,8 +54,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
         public IdeServerClient(
             ICliSettingsProvider cliSettingsProvider,
             ILogger logger,
-            [Import(AllowDefault = true)] ISettingsProvider settingsProvider = null)
-            : this(cliSettingsProvider, logger, new NativeIdeServerProcessFactory(), settingsProvider, Constants.Timeout.SERVERSTARTUPTIMEOUT)
+            [Import(AllowDefault = true)] ISettingsProvider settingsProvider = null,
+            [Import(AllowDefault = true)] ITelemetryContextProvider telemetryContext = null)
+            : this(cliSettingsProvider, logger, new NativeIdeServerProcessFactory(), settingsProvider, Constants.Timeout.SERVERSTARTUPTIMEOUT, telemetryContext)
         {
         }
 
@@ -62,12 +65,14 @@ namespace Codescene.VSExtension.Core.Application.Cli
             ILogger logger,
             IIdeServerProcessFactory processFactory,
             ISettingsProvider settingsProvider = null,
-            TimeSpan? startupTimeout = null)
+            TimeSpan? startupTimeout = null,
+            ITelemetryContextProvider telemetryContext = null)
         {
             _cliSettingsProvider = cliSettingsProvider ?? throw new ArgumentNullException(nameof(cliSettingsProvider));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _processFactory = processFactory ?? throw new ArgumentNullException(nameof(processFactory));
             _settingsProvider = settingsProvider;
+            _telemetryContext = telemetryContext;
             _startupTimeout = startupTimeout ?? Constants.Timeout.SERVERSTARTUPTIMEOUT;
             _notifications = new RpcNotifications(this);
         }
@@ -279,6 +284,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
                             $"CodeScene CLI version mismatch. Expected {_cliSettingsProvider.RequiredDevToolVersion}, received {metadata.Sha}.");
                     }
 
+                    await SendTelemetryContextAsync(rpc, false, CancellationToken.None).ConfigureAwait(false);
                     return metadata;
                 }
             }
@@ -322,7 +328,12 @@ namespace Codescene.VSExtension.Core.Application.Cli
             return new JsonRpc(handler);
         }
 
-        private async Task<T> SendRequestAsync<T>(string method, object argument, CancellationToken cancellationToken)
+        private Task<T> SendRequestAsync<T>(string method, object argument, CancellationToken cancellationToken)
+        {
+            return LoggedRequestAsync(method, argument, () => InvokeRequestAsync<T>(method, argument, cancellationToken));
+        }
+
+        private async Task<T> LoggedRequestAsync<T>(string method, object argument, Func<Task<T>> invoke)
         {
             var id = Interlocked.Increment(ref _requestSeq);
             var started = Stopwatch.StartNew();
@@ -330,7 +341,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
             _logger.Info(IdeServerLog.Sending(id, method, requestSummary));
             try
             {
-                var result = await InvokeRequestAsync<T>(method, argument, cancellationToken).ConfigureAwait(false);
+                var result = await invoke().ConfigureAwait(false);
                 _logger.Info(IdeServerLog.Received(id, method, started.ElapsedMilliseconds, IdeServerLog.SummarizeResponse(method, result)));
                 return result;
             }
@@ -370,6 +381,11 @@ namespace Codescene.VSExtension.Core.Application.Cli
                 throw new InvalidOperationException("CodeScene IDE server is not running");
             }
 
+            return await InvokeOnAsync<T>(rpc, method, argument, cancellationToken).ConfigureAwait(false);
+        }
+
+        private async Task<T> InvokeOnAsync<T>(JsonRpc rpc, string method, object argument, CancellationToken cancellationToken)
+        {
             try
             {
                 var raw = await rpc.InvokeWithParameterObjectAsync<JToken>(method, ToParameterObject(argument), cancellationToken).ConfigureAwait(false);

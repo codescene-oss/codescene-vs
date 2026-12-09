@@ -178,7 +178,7 @@ namespace Codescene.VSExtension.Core.Tests
             await _orchestrator.RequestAsync(source, "C:/test/file.cs", fn);
             await _scheduler.WaitForAllAsync();
 
-            var evt = SingleEvent("ai/refactor/requested");
+            var evt = SingleEvent("ai-refactor-requested");
             Assert.AreEqual(source, evt.Data["source"]);
             Assert.AreEqual(false, evt.Data["skip-cache"]);
         }
@@ -221,7 +221,7 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.IsNotNull(response);
             Assert.AreEqual(("function body\nnew code\nmore code", 3), (response.Code, response.Confidence.Level));
 
-            var evt = SingleEvent("ai/refactor/presented");
+            var evt = SingleEvent("ai-refactor-presented");
             Assert.AreEqual(_orchestrator.Current.TaskId, evt.Data["trace-id"]);
         }
 
@@ -326,7 +326,7 @@ namespace Codescene.VSExtension.Core.Tests
             await _scheduler.WaitForAllAsync();
 
             AssertCancelledWithoutUpdates(session);
-            Assert.IsFalse(_telemetry.Events.Any(e => e.Name == "ai/refactor/presented"));
+            Assert.IsFalse(_telemetry.Events.Any(e => e.Name == "ai-refactor-presented"));
         }
 
         [TestMethod]

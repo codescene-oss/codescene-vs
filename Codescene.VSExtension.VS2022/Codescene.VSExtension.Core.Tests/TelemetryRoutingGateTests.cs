@@ -63,15 +63,15 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public void Release_MovesFirstItemToFront()
         {
-            var gate = CreateGate(isFirst: item => item == "session/started");
+            var gate = CreateGate(isFirst: item => item == "session-started");
             var generation = gate.Hold();
 
-            gate.TryEnqueue("auth/sign-out");
-            gate.TryEnqueue("session/started");
-            gate.TryEnqueue("docs/open-code-health");
+            gate.TryEnqueue("auth-sign-out");
+            gate.TryEnqueue("session-started");
+            gate.TryEnqueue("docs-open-code-health");
             gate.Ready(generation);
 
-            CollectionAssert.AreEqual(new[] { "session/started", "auth/sign-out", "docs/open-code-health" }, _sent);
+            CollectionAssert.AreEqual(new[] { "session-started", "auth-sign-out", "docs-open-code-health" }, _sent);
         }
 
         [TestMethod]

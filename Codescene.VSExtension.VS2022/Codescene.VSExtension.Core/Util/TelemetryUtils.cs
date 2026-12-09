@@ -39,9 +39,9 @@ namespace Codescene.VSExtension.Core.Util
                 UserId = deviceId,
                 EditorType = Constants.Telemetry.SOURCEIDE,
                 EditorVersion = editorVersion,
-                EventName = $"{Constants.Telemetry.SOURCEIDE}/{eventName}",
+                EventName = eventName,
                 ExtensionVersion = version,
-                Internal = InternalFlag(Environment.GetEnvironmentVariable(InternalEnvironmentVariable)),
+                Internal = InternalFlagFromEnvironment(),
             };
         }
 
@@ -121,6 +121,11 @@ namespace Codescene.VSExtension.Core.Util
         /// </summary>
         /// <returns>The architecture, for example <c>x64</c> or <c>arm64</c>.</returns>
         public static string ProcessArch() => ProcessArch(RuntimeInformation.ProcessArchitecture);
+
+        public static bool? InternalFlagFromEnvironment()
+        {
+            return InternalFlag(Environment.GetEnvironmentVariable(InternalEnvironmentVariable));
+        }
 
         internal static string ProcessArch(Architecture architecture)
         {

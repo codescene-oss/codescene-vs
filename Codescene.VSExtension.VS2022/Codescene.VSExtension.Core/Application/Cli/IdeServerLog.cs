@@ -17,6 +17,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
             new Dictionary<string, Func<object, string>>
             {
                 { "cs-ide/telemetry", argument => LogFields.Format(LogFields.Field("eventName", TelemetryEventName(argument))) },
+                { "cs-ide/telemetry-context", argument => LogFields.Format(LogFields.Field("telemetryEnabled", (argument as TelemetryContextParams)?.TelemetryEnabled)) },
                 { "cs-ide/check-rules", SummarizeCheckRulesRequest },
                 { "cs-ide/getWatchInventory", SummarizeInventoryRequest },
             };

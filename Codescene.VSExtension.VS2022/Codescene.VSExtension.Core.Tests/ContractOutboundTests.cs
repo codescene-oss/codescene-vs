@@ -1,9 +1,14 @@
 // Copyright (c) CodeScene. All rights reserved.
 
+using Codescene.VSExtension.Core.Application.Telemetry;
 using Codescene.VSExtension.Core.Consts;
+using Codescene.VSExtension.Core.Interfaces;
+using Codescene.VSExtension.Core.Interfaces.Extension;
+using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.Core.Models.Cli.Rpc;
 using Codescene.VSExtension.Core.Models.Cli.Telemetry;
 using Codescene.VSExtension.Core.Util;
+using Moq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using StreamJsonRpc;
@@ -36,6 +41,7 @@ namespace Codescene.VSExtension.Core.Tests
 
         [TestMethod]
         [DataRow("telemetry-params")]
+        [DataRow("telemetry-context-params")]
         [DataRow("review-files-params")]
         [DataRow("watch-files-params")]
         [DataRow("stop-watch-files-params")]
@@ -79,7 +85,7 @@ namespace Codescene.VSExtension.Core.Tests
                 var sent = await WaitForAsync(server.Telemetry.Task);
 
                 var expectedEvent = (JObject)fixtureEvent.DeepClone();
-                expectedEvent["event-name"] = Constants.Telemetry.SOURCEIDE + "/fake-event";
+                expectedEvent["event-name"] = "fake-event";
                 expectedEvent["editor-type"] = Constants.Telemetry.SOURCEIDE;
                 if (full)
                 {
@@ -93,6 +99,40 @@ namespace Codescene.VSExtension.Core.Tests
                 }
 
                 AssertSent("telemetry-params", new JObject { ["event"] = expectedEvent }, sent);
+            }
+        }
+
+        [TestMethod]
+        [DataRow("minimal")]
+        [DataRow("full")]
+        [DoNotParallelize]
+        public async Task TelemetryContext_SentAfterStart_ValidatesWithKebabKeys(string variant)
+        {
+            var fixture = (JObject)_bundle.Fixture("telemetry-context-params", variant, FixtureForm.Wire);
+            var full = variant == "full";
+            var metadata = new Mock<IExtensionMetadataProvider>();
+            metadata.Setup(x => x.GetEditorVersion()).Returns(Text(fixture, "editor-version"));
+            metadata.Setup(x => x.GetVersion()).Returns(Text(fixture, "extension-version"));
+            var settings = new Mock<ISettingsProvider>();
+            settings.Setup(x => x.EnableTelemetry).Returns((bool)Required(fixture, "telemetry-enabled"));
+            var context = new TelemetryContextProvider(new Mock<ILogger>().Object, metadata.Object, settings.Object);
+
+            using (new EnvironmentVariableScope("X_CODESCENE_INTERNAL", full ? "1" : null))
+            using (new TelemetryOverrideScope(full ? (bool?)null : true))
+            {
+                var (server, _) = await StartHarnessAsync(context);
+                var sent = await WaitForAsync(server.TelemetryContext.Task);
+
+                var expected = (JObject)fixture.DeepClone();
+                expected["editor-type"] = Constants.Telemetry.SOURCEIDE;
+                expected["session-id"] = context.SessionId;
+                if (full)
+                {
+                    expected["internal"] = true;
+                    expected.Remove("ide-product");
+                }
+
+                AssertSent("telemetry-context-params", expected, sent);
             }
         }
 
@@ -243,19 +283,33 @@ namespace Codescene.VSExtension.Core.Tests
             return await task;
         }
 
-        private async Task<(CapturingServer Server, ContractClientHarness Harness)> StartHarnessAsync()
+        private async Task<(CapturingServer Server, ContractClientHarness Harness)> StartHarnessAsync(ITelemetryContextProvider? telemetryContext = null)
         {
             var startWire = (JObject)_bundle.Fixture("start-notification", "minimal", FixtureForm.Wire);
             var server = new CapturingServer();
-            var harness = ContractClientHarness.Create(startWire, server);
+            var harness = ContractClientHarness.Create(startWire, server, telemetryContext: telemetryContext);
             _harnesses.Add(harness);
             await harness.Client.StartAsync();
             return (server, harness);
         }
 
+        private sealed class TelemetryOverrideScope : IDisposable
+        {
+            private readonly bool? _previous = TelemetryUtils.TelemetryEnabledOverrideForTests;
+
+            public TelemetryOverrideScope(bool? value)
+            {
+                TelemetryUtils.TelemetryEnabledOverrideForTests = value;
+            }
+
+            public void Dispose() => TelemetryUtils.TelemetryEnabledOverrideForTests = _previous;
+        }
+
         private sealed class CapturingServer
         {
             public TaskCompletionSource<JObject> Telemetry { get; } = new TaskCompletionSource<JObject>();
+
+            public TaskCompletionSource<JObject> TelemetryContext { get; } = new TaskCompletionSource<JObject>();
 
             public TaskCompletionSource<JObject> ReviewFiles { get; } = new TaskCompletionSource<JObject>();
 
@@ -268,6 +322,13 @@ namespace Codescene.VSExtension.Core.Tests
             {
                 Telemetry.TrySetResult(parameters);
                 return null;
+            }
+
+            [JsonRpcMethod("cs-ide/telemetry-context", UseSingleObjectParameterDeserialization = true)]
+            public object OnTelemetryContext(JObject parameters)
+            {
+                TelemetryContext.TrySetResult(parameters);
+                return _bundle.Fixture("telemetry-context-response", "minimal", FixtureForm.Wire);
             }
 
             [JsonRpcMethod("cs-ide/reviewFiles", UseSingleObjectParameterDeserialization = true)]

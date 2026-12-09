@@ -5,6 +5,7 @@ using Codescene.VSExtension.Core.Application.Cli;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
+using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Moq;
 using Nerdbank.Streams;
 using Newtonsoft.Json.Linq;
@@ -29,7 +30,7 @@ namespace Codescene.VSExtension.Core.Tests
 
         public JsonRpc ServerRpc { get; }
 
-        public static ContractClientHarness Create(JObject startWire, object? serverTarget = null, ILogger? logger = null)
+        public static ContractClientHarness Create(JObject startWire, object? serverTarget = null, ILogger? logger = null, ITelemetryContextProvider? telemetryContext = null)
         {
             var executable = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".exe");
             System.IO.File.WriteAllText(executable, "dummy-cli");
@@ -53,7 +54,8 @@ namespace Codescene.VSExtension.Core.Tests
                 logger ?? new Mock<ILogger>().Object,
                 new FakeProcessFactory(process),
                 userSettings.Object,
-                TimeSpan.FromSeconds(5));
+                TimeSpan.FromSeconds(5),
+                telemetryContext);
             _ = Task.Run(async () =>
             {
                 await Task.Yield();
