@@ -71,6 +71,8 @@ namespace Codescene.VSExtension.Core.Tests
                     Text(fixtureEvent, "extension-version"),
                     full ? "18.1.1" : null);
                 telemetryEvent.SessionId = full ? Text(fixtureEvent, "session-id") : null;
+                telemetryEvent.ProcessPlatform = full ? TelemetryUtils.ProcessPlatform() : null;
+                telemetryEvent.ProcessArch = full ? TelemetryUtils.ProcessArch() : null;
                 var repositoryPaths = full ? Required(fixtureEvent, "repository-paths").ToObject<string[]>() : null;
                 var eventJson = TelemetryUtils.GetTelemetryEventJson(telemetryEvent, additionalEventData, repositoryPaths);
                 await harness.Client.TelemetryAsync(JsonConvert.DeserializeObject(eventJson) ?? throw new InvalidOperationException("The event was not built"));
@@ -82,7 +84,12 @@ namespace Codescene.VSExtension.Core.Tests
                 if (full)
                 {
                     expectedEvent["editor-version"] = "18.1.1";
+                    expectedEvent["process-platform"] = TelemetryUtils.ProcessPlatform();
+                    expectedEvent["process-arch"] = TelemetryUtils.ProcessArch();
                     expectedEvent["score-change"] = 1.5m;
+
+                    // The contract has only JetBrains send ide-product, so Visual Studio never sets it.
+                    expectedEvent.Remove("ide-product");
                 }
 
                 AssertSent("telemetry-params", new JObject { ["event"] = expectedEvent }, sent);

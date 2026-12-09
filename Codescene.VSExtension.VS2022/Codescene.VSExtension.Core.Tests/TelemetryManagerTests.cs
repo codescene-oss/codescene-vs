@@ -111,6 +111,25 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public async Task SendTelemetryAsync_IncludesProcessPlatformAndArchInPayload()
+        {
+            object capturedEvent = null;
+            TelemetryUtils.TelemetryEnabledOverrideForTests = true;
+            _mockMetadataProvider.Setup(x => x.GetVersion()).Returns("1.0.0");
+            _mockClient.Setup(x => x.TelemetryAsync(It.IsAny<object>(), It.IsAny<CancellationToken>()))
+                .Callback<object, CancellationToken>((payload, _) => capturedEvent = payload)
+                .Returns(Task.CompletedTask);
+
+            await _telemetryManager.SendTelemetryAsync("test-event");
+
+            Assert.IsNotNull(capturedEvent);
+            var json = JsonConvert.SerializeObject(capturedEvent);
+            Assert.Contains("\"process-platform\":\"win32\"", json);
+            Assert.Contains($"\"process-arch\":\"{TelemetryUtils.ProcessArch()}\"", json);
+            Assert.DoesNotContain("\"ide-product\"", json);
+        }
+
+        [TestMethod]
         public async Task SendTelemetryAsync_GetsVersionFromMetadataProvider()
         {
             var eventName = "test-event";

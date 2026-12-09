@@ -1,5 +1,6 @@
 // Copyright (c) CodeScene. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Util;
 using Newtonsoft.Json.Linq;
@@ -38,6 +39,32 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.AreEqual(42, obj["count"]?.Value<int>());
             Assert.AreEqual("vs/test-event", obj["event-name"]?.ToString());
             Assert.AreEqual("18.1.1", obj["editor-version"]?.ToString());
+        }
+
+        [TestMethod]
+        [DataRow(Architecture.X64, "x64")]
+        [DataRow(Architecture.X86, "ia32")]
+        [DataRow(Architecture.Arm64, "arm64")]
+        [DataRow(Architecture.Arm, "arm")]
+        public void ProcessArch_UsesTheNodeArchitectureNames(Architecture architecture, string expected)
+        {
+            Assert.AreEqual(expected, TelemetryUtils.ProcessArch(architecture));
+        }
+
+        [TestMethod]
+        public void ProcessArch_FallsBackToTheLowerCaseEnumName_ForOtherArchitectures()
+        {
+            Assert.AreEqual("42", TelemetryUtils.ProcessArch((Architecture)42));
+        }
+
+        [TestMethod]
+        public void GetTelemetryEventJson_OmitsProcessPlatformArchAndIdeProduct_WhenUnset()
+        {
+            var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson("test-event", "device-123", "1.0.0"));
+
+            Assert.IsNull(obj["process-platform"]);
+            Assert.IsNull(obj["process-arch"]);
+            Assert.IsNull(obj["ide-product"]);
         }
 
         [TestMethod]

@@ -223,6 +223,8 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
                     _extensionMetadataProvider.GetEditorVersion());
                 telemetryEvent.EventTime = item.EventTime;
                 telemetryEvent.SessionId = _sessionId;
+                telemetryEvent.ProcessPlatform = TelemetryUtils.ProcessPlatform();
+                telemetryEvent.ProcessArch = TelemetryUtils.ProcessArch();
 
                 string eventJson = TelemetryUtils.GetTelemetryEventJson(telemetryEvent, data, repositoryPaths);
                 if (string.IsNullOrEmpty(eventJson))
