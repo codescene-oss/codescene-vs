@@ -39,7 +39,7 @@ namespace Codescene.VSExtension.Core.Util
                 UserId = deviceId,
                 EditorType = Constants.Telemetry.SOURCEIDE,
                 EditorVersion = editorVersion,
-                EventName = $"{Constants.Telemetry.SOURCEIDE}/{eventName}",
+                EventName = eventName,
                 ExtensionVersion = version,
                 Internal = InternalFlag(Environment.GetEnvironmentVariable(InternalEnvironmentVariable)),
             };

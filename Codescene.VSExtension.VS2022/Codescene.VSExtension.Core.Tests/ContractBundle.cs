@@ -30,7 +30,7 @@ namespace Codescene.VSExtension.Core.Tests
 
         private static readonly string[] SupportedSchemaKeywords =
         {
-            "$ref", "$schema", "additionalItems", "additionalProperties", "anyOf", "definitions", "description", "enum", "items", "maximum", "minimum", "oneOf", "properties", "required", "title", "type",
+            "$ref", "$schema", "additionalItems", "additionalProperties", "anyOf", "definitions", "description", "enum", "examples", "items", "maximum", "minimum", "oneOf", "properties", "required", "title", "type",
         };
 
         private static readonly HashSet<string> NamedSchemaKeywords = new HashSet<string> { "properties", "definitions" };
@@ -150,6 +150,11 @@ namespace Codescene.VSExtension.Core.Tests
             }
 
             return ReadJson(Path.Combine("fixtures", form.ToString().ToLowerInvariant(), root, variant + ".json"));
+        }
+
+        public IReadOnlyCollection<string> DefinitionNames(string schemaFile)
+        {
+            return Schema(schemaFile).Definitions.Keys.ToList();
         }
 
         public void Validate(string schemaFile, string definition, JToken value)

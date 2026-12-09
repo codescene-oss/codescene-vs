@@ -61,17 +61,17 @@ namespace Codescene.VSExtension.Core.Consts
         public class Telemetry
         {
             public const string SOURCEIDE = "vs";
-            public const string SESSIONSTARTED = "session/started";
-            public const string SESSIONENDED = "session/ended";
+            public const string SESSIONSTARTED = "session-started";
+            public const string SESSIONENDED = "session-ended";
 
-            public const string OPENDOCSPANEL = "docs/open-interactive-panel";
+            public const string OPENDOCSPANEL = "docs-open-interactive-panel";
 
-            public const string OPENSETTINGS = "code-health-monitor/open-settings";
-            public const string OPENLINK = "code-health-monitor/open-link";
+            public const string OPENSETTINGS = "code-health-monitor-open-settings";
+            public const string OPENLINK = "code-health-monitor-open-link";
 
-            public const string MONITORVISIBILITY = "code-health-monitor/visibility";
+            public const string MONITORVISIBILITY = "code-health-monitor-visibility";
 
-            public const string AIREFACTOR = "ai/refactor";
+            public const string AIREFACTOR = "ai-refactor";
             public const string AISTAGEREQUESTED = "requested";
             public const string AISTAGEAGENTINVOKED = "agent-invoked";
             public const string AISTAGESUGGESTIONPRODUCED = "suggestion-produced";
@@ -86,15 +86,15 @@ namespace Codescene.VSExtension.Core.Consts
 
             public const string REPOSITORYPATHS = "repository-paths";
 
-            public const string AUTHSIGNINSTARTED = "auth/sign-in-started";
-            public const string AUTHSIGNINCOMPLETED = "auth/sign-in-completed";
-            public const string AUTHSIGNINCANCELLED = "auth/sign-in-cancelled";
-            public const string AUTHSIGNINFAILED = "auth/sign-in-failed";
-            public const string AUTHREAUTHORIZESTARTED = "auth/reauthorize-started";
-            public const string AUTHREAUTHORIZEFAILED = "auth/reauthorize-failed";
-            public const string AUTHSIGNOUT = "auth/sign-out";
-            public const string AUTHPATSET = "auth/pat-set";
-            public const string AUTHPATREMOVED = "auth/pat-removed";
+            public const string AUTHSIGNINSTARTED = "auth-sign-in-started";
+            public const string AUTHSIGNINCOMPLETED = "auth-sign-in-completed";
+            public const string AUTHSIGNINCANCELLED = "auth-sign-in-cancelled";
+            public const string AUTHSIGNINFAILED = "auth-sign-in-failed";
+            public const string AUTHREAUTHORIZESTARTED = "auth-reauthorize-started";
+            public const string AUTHREAUTHORIZEFAILED = "auth-reauthorize-failed";
+            public const string AUTHSIGNOUT = "auth-sign-out";
+            public const string AUTHPATSET = "auth-pat-set";
+            public const string AUTHPATREMOVED = "auth-pat-removed";
         }
     }
 }

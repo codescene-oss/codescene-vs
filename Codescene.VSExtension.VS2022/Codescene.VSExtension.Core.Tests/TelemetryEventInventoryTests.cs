@@ -15,14 +15,14 @@ namespace Codescene.VSExtension.Core.Tests
     {
         private static readonly string[] ExpectedEvents =
         {
-            "session/started", "session/ended",
-            "auth/sign-in-started", "auth/sign-in-completed", "auth/sign-in-cancelled", "auth/sign-in-failed",
-            "auth/reauthorize-started", "auth/reauthorize-failed", "auth/sign-out", "auth/pat-set", "auth/pat-removed",
-            "docs/open-interactive-panel",
-            "code-health-monitor/open-settings", "code-health-monitor/open-link", "code-health-monitor/visibility",
-            "ai/refactor/requested", "ai/refactor/agent-invoked", "ai/refactor/suggestion-produced", "ai/refactor/no-suggestion",
-            "ai/refactor/presented", "ai/refactor/diff-shown", "ai/refactor/copied", "ai/refactor/applied",
-            "ai/refactor/discarded", "ai/refactor/failed", "ai/refactor/cancelled",
+            "session-started", "session-ended",
+            "auth-sign-in-started", "auth-sign-in-completed", "auth-sign-in-cancelled", "auth-sign-in-failed",
+            "auth-reauthorize-started", "auth-reauthorize-failed", "auth-sign-out", "auth-pat-set", "auth-pat-removed",
+            "docs-open-interactive-panel",
+            "code-health-monitor-open-settings", "code-health-monitor-open-link", "code-health-monitor-visibility",
+            "ai-refactor-requested", "ai-refactor-agent-invoked", "ai-refactor-suggestion-produced", "ai-refactor-no-suggestion",
+            "ai-refactor-presented", "ai-refactor-diff-shown", "ai-refactor-copied", "ai-refactor-applied",
+            "ai-refactor-discarded", "ai-refactor-failed", "ai-refactor-cancelled",
         };
 
         private static readonly string[] NonEventFields = { "SOURCEIDE", "REPOSITORYPATHS", "AIREFACTOR" };
@@ -30,13 +30,7 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public void TelemetryConstants_ListExactlyTheEventsTheExtensionCanSend()
         {
-            var fields = typeof(Constants.Telemetry).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToList();
-            var stages = fields.Where(f => f.Name.StartsWith("AISTAGE", StringComparison.Ordinal))
-                .Select(f => $"{Constants.Telemetry.AIREFACTOR}/{f.GetRawConstantValue()}");
-            var events = fields.Where(f => !f.Name.StartsWith("AISTAGE", StringComparison.Ordinal) && !NonEventFields.Contains(f.Name))
-                .Select(f => f.GetRawConstantValue()).OfType<string>();
-
-            var actual = events.Concat(stages).ToArray();
+            var actual = SentEventNames();
 
             Assert.HasCount(26, actual);
             CollectionAssert.AreEquivalent(ExpectedEvents, actual);
@@ -55,6 +49,16 @@ namespace Codescene.VSExtension.Core.Tests
                 .ToArray();
 
             CollectionAssert.AreEquivalent(new[] { "RefactoringOrchestrator.cs" }, offenders);
+        }
+
+        internal static string[] SentEventNames()
+        {
+            var fields = typeof(Constants.Telemetry).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToList();
+            var stages = fields.Where(f => f.Name.StartsWith("AISTAGE", StringComparison.Ordinal))
+                .Select(f => $"{Constants.Telemetry.AIREFACTOR}-{f.GetRawConstantValue()}");
+            var events = fields.Where(f => !f.Name.StartsWith("AISTAGE", StringComparison.Ordinal) && !NonEventFields.Contains(f.Name))
+                .Select(f => f.GetRawConstantValue()).OfType<string>();
+            return events.Concat(stages).ToArray();
         }
 
         private static string SolutionDirectory()

@@ -309,7 +309,7 @@ namespace Codescene.VSExtension.Core.Application.Refactoring
                     data[Constants.Telemetry.REPOSITORYPATHS] = new[] { repositoryRoot };
                 }
 
-                await _telemetry.SendTelemetryAsync($"{Constants.Telemetry.AIREFACTOR}/{stage}", data);
+                await _telemetry.SendTelemetryAsync($"{Constants.Telemetry.AIREFACTOR}-{stage}", data);
             });
         }
     }

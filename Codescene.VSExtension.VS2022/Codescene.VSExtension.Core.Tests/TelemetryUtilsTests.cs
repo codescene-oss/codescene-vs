@@ -16,7 +16,7 @@ namespace Codescene.VSExtension.Core.Tests
             var json = TelemetryUtils.GetTelemetryEventJson("test-event", "device-123", "1.0.0", "18.1.1");
             var obj = JObject.Parse(json);
 
-            Assert.AreEqual("vs/test-event", obj["event-name"]?.ToString());
+            Assert.AreEqual("test-event", obj["event-name"]?.ToString());
             Assert.AreEqual("device-123", obj["user-id"]?.ToString());
             Assert.AreEqual("vs", obj["editor-type"]?.ToString());
             Assert.AreEqual("18.1.1", obj["editor-version"]?.ToString());
@@ -37,7 +37,7 @@ namespace Codescene.VSExtension.Core.Tests
 
             Assert.AreEqual("custom-value", obj["custom-key"]?.ToString());
             Assert.AreEqual(42, obj["count"]?.Value<int>());
-            Assert.AreEqual("vs/test-event", obj["event-name"]?.ToString());
+            Assert.AreEqual("test-event", obj["event-name"]?.ToString());
             Assert.AreEqual("18.1.1", obj["editor-version"]?.ToString());
         }
 
@@ -135,8 +135,8 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        [DataRow(Constants.Telemetry.OPENSETTINGS, "vs/code-health-monitor/open-settings")]
-        [DataRow(Constants.Telemetry.OPENLINK, "vs/code-health-monitor/open-link")]
+        [DataRow(Constants.Telemetry.OPENSETTINGS, "code-health-monitor-open-settings")]
+        [DataRow(Constants.Telemetry.OPENLINK, "code-health-monitor-open-link")]
         public void CodeHealthMonitorEvents_AreNamedInTheCodeHealthMonitorArea(string eventName, string expected)
         {
             var obj = JObject.Parse(TelemetryUtils.GetTelemetryEventJson(eventName, null, "1.0.0"));

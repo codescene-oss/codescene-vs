@@ -79,7 +79,7 @@ namespace Codescene.VSExtension.Core.Tests
                 var sent = await WaitForAsync(server.Telemetry.Task);
 
                 var expectedEvent = (JObject)fixtureEvent.DeepClone();
-                expectedEvent["event-name"] = Constants.Telemetry.SOURCEIDE + "/fake-event";
+                expectedEvent["event-name"] = "fake-event";
                 expectedEvent["editor-type"] = Constants.Telemetry.SOURCEIDE;
                 if (full)
                 {

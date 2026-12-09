@@ -55,6 +55,15 @@ namespace Codescene.VSExtension.Core.Tests
                 new Mock<ILogger>().Object);
         }
 
+        [TestCleanup]
+        public void EveryEmittedEvent_ValidatesAgainstTheCatalog()
+        {
+            foreach (var evt in _telemetry.Events)
+            {
+                TelemetryCatalogTests.AssertInCatalog(evt.Name, evt.Data);
+            }
+        }
+
         [TestMethod]
         public async Task Success_EmitsRequestedInvokedProducedPresented_WithSharedTraceId()
         {
@@ -63,7 +72,7 @@ namespace Codescene.VSExtension.Core.Tests
             await RunAsync("codeaction");
 
             CollectionAssert.AreEqual(
-                new[] { "ai/refactor/requested", "ai/refactor/agent-invoked", "ai/refactor/suggestion-produced", "ai/refactor/presented" },
+                new[] { "ai-refactor-requested", "ai-refactor-agent-invoked", "ai-refactor-suggestion-produced", "ai-refactor-presented" },
                 EventNames());
             var traceId = _orchestrator.Current.TaskId;
             Assert.IsTrue(_telemetry.Events.All(e => (string)e.Data["trace-id"] == traceId));
@@ -78,7 +87,7 @@ namespace Codescene.VSExtension.Core.Tests
             await RunAsync();
 
             CollectionAssert.AreEqual(
-                new[] { "ai/refactor/requested", "ai/refactor/agent-invoked", "ai/refactor/no-suggestion" },
+                new[] { "ai-refactor-requested", "ai-refactor-agent-invoked", "ai-refactor-no-suggestion" },
                 EventNames());
         }
 
@@ -91,8 +100,8 @@ namespace Codescene.VSExtension.Core.Tests
 
             await RunAsync();
 
-            Assert.Contains("ai/refactor/no-suggestion", EventNames());
-            Assert.DoesNotContain("ai/refactor/presented", EventNames());
+            Assert.Contains("ai-refactor-no-suggestion", EventNames());
+            Assert.DoesNotContain("ai-refactor-presented", EventNames());
         }
 
         [TestMethod]
@@ -105,7 +114,7 @@ namespace Codescene.VSExtension.Core.Tests
 
             await RunAsync();
 
-            var failed = _telemetry.Events.Single(e => e.Name == "ai/refactor/failed");
+            var failed = _telemetry.Events.Single(e => e.Name == "ai-refactor-failed");
             Assert.AreEqual(reason, failed.Data["reason"]);
             Assert.IsFalse(failed.Data.Values.OfType<string>().Any(v => v.Contains("secret")));
         }
@@ -117,7 +126,7 @@ namespace Codescene.VSExtension.Core.Tests
 
             await RunAsync();
 
-            Assert.AreEqual("agent-error", _telemetry.Events.Single(e => e.Name == "ai/refactor/failed").Data["reason"]);
+            Assert.AreEqual("agent-error", _telemetry.Events.Single(e => e.Name == "ai-refactor-failed").Data["reason"]);
         }
 
         [TestMethod]
@@ -131,8 +140,8 @@ namespace Codescene.VSExtension.Core.Tests
 
             await RunAsync();
 
-            Assert.Contains("ai/refactor/cancelled", EventNames());
-            Assert.DoesNotContain("ai/refactor/failed", EventNames());
+            Assert.Contains("ai-refactor-cancelled", EventNames());
+            Assert.DoesNotContain("ai-refactor-failed", EventNames());
         }
 
         [TestMethod]
@@ -145,7 +154,7 @@ namespace Codescene.VSExtension.Core.Tests
             await RunAsync();
 
             CollectionAssert.AreEqual(
-                new[] { "ai/refactor/requested", "ai/refactor/agent-invoked", "ai/refactor/cancelled" },
+                new[] { "ai-refactor-requested", "ai-refactor-agent-invoked", "ai-refactor-cancelled" },
                 EventNames());
         }
 
@@ -162,7 +171,7 @@ namespace Codescene.VSExtension.Core.Tests
             _orchestrator.ReportUserAction(stage);
             await _scheduler.WaitForAllAsync();
 
-            var evt = _telemetry.Events.Single(e => e.Name == "ai/refactor/" + stage);
+            var evt = _telemetry.Events.Single(e => e.Name == "ai-refactor-" + stage);
             Assert.AreEqual(_orchestrator.Current.TaskId, evt.Data["trace-id"]);
         }
 

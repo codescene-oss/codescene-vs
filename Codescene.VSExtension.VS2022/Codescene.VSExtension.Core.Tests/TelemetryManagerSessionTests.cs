@@ -66,7 +66,7 @@ namespace Codescene.VSExtension.Core.Tests
             await _manager.SendTelemetryAsync("second");
 
             Assert.HasCount(3, _sent);
-            CollectionAssert.AreEqual(new[] { "vs/session/started", "vs/first", "vs/second" }, Names());
+            CollectionAssert.AreEqual(new[] { "session-started", "first", "second" }, Names());
             Assert.AreEqual(_manager.SessionId, (string)_sent[0]["session-id"]);
             Assert.AreEqual(_manager.SessionId, (string)_sent[1]["session-id"]);
             Assert.AreEqual(_manager.SessionId, (string)_sent[2]["session-id"]);
@@ -80,9 +80,9 @@ namespace Codescene.VSExtension.Core.Tests
             var status = new JObject { ["state"] = "signed-in", ["user"] = new JObject { ["id"] = "1234", ["name"] = "Fake User" } };
             _authService.SetupGet(x => x.Current).Returns(AuthSnapshot.Inactive.WithActive(true).WithStatus(status));
 
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
 
-            Assert.AreEqual("1234", (string)SentEvent("docs/open-interactive-panel")["user-id"]);
+            Assert.AreEqual("1234", (string)SentEvent("docs-open-interactive-panel")["user-id"]);
         }
 
         [TestMethod]
@@ -93,17 +93,17 @@ namespace Codescene.VSExtension.Core.Tests
             var status = new JObject { ["state"] = state, ["user"] = new JObject { ["id"] = "1234" } };
             _authService.SetupGet(x => x.Current).Returns(AuthSnapshot.Inactive.WithActive(true).WithStatus(status));
 
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
 
-            Assert.IsNull(SentEvent("docs/open-interactive-panel")["user-id"]);
+            Assert.IsNull(SentEvent("docs-open-interactive-panel")["user-id"]);
         }
 
         [TestMethod]
         public async Task SendTelemetryAsync_WhenAuthIsInactive_OmitsUserId()
         {
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
 
-            Assert.IsNull(SentEvent("docs/open-interactive-panel")["user-id"]);
+            Assert.IsNull(SentEvent("docs-open-interactive-panel")["user-id"]);
         }
 
         [TestMethod]
@@ -115,9 +115,9 @@ namespace Codescene.VSExtension.Core.Tests
                 { "repository-paths", new[] { RepositoryRoot } },
             };
 
-            await _manager.SendTelemetryAsync("ai/refactor/applied", data);
+            await _manager.SendTelemetryAsync("ai-refactor-applied", data);
 
-            var evt = SentEvent("ai/refactor/applied");
+            var evt = SentEvent("ai-refactor-applied");
             CollectionAssert.AreEqual(new[] { RepositoryRoot }, evt["repository-paths"].ToObject<string[]>());
             Assert.AreEqual("t-1", (string)evt["trace-id"]);
             Assert.IsFalse(evt.Properties().Where(p => p.Name != "repository-paths").Any(p => p.Value.ToString().Contains("alice")));
@@ -127,11 +127,11 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public async Task SendTelemetryAsync_WithoutRepositoryPaths_UsesWorkspaceRepositories()
         {
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
 
             CollectionAssert.AreEqual(
                 new[] { @"C:\Users\alice\src\workspace" },
-                SentEvent("docs/open-interactive-panel")["repository-paths"].ToObject<string[]>());
+                SentEvent("docs-open-interactive-panel")["repository-paths"].ToObject<string[]>());
         }
 
         [TestMethod]
@@ -139,9 +139,9 @@ namespace Codescene.VSExtension.Core.Tests
         {
             _repositoryPaths.Setup(x => x.GetWorkspaceRepositoryPathsAsync()).ReturnsAsync(Array.Empty<string>());
 
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
 
-            Assert.IsNull(SentEvent("docs/open-interactive-panel")["repository-paths"]);
+            Assert.IsNull(SentEvent("docs-open-interactive-panel")["repository-paths"]);
         }
 
         [TestMethod]
@@ -149,8 +149,8 @@ namespace Codescene.VSExtension.Core.Tests
         {
             var generation = _manager.HoldRouting();
 
-            await _manager.SendTelemetryAsync("auth/sign-in-started");
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("auth-sign-in-started");
+            await _manager.SendTelemetryAsync("session-started");
             Assert.IsEmpty(_sent);
 
             var beforeReady = DateTime.UtcNow;
@@ -158,7 +158,7 @@ namespace Codescene.VSExtension.Core.Tests
             await WaitForSentAsync(2);
 
             CollectionAssert.AreEqual(
-                new[] { "vs/session/started", "vs/auth/sign-in-started" },
+                new[] { "session-started", "auth-sign-in-started" },
                 _sent.Select(e => (string)e["event-name"]).ToArray());
             Assert.IsTrue(_sent[0]["event-time"].ToObject<DateTime>().ToUniversalTime() <= beforeReady);
         }
@@ -169,22 +169,22 @@ namespace Codescene.VSExtension.Core.Tests
             var manager = CreateManager(TimeSpan.FromMilliseconds(20));
             manager.HoldRouting();
 
-            await manager.SendTelemetryAsync("session/started");
+            await manager.SendTelemetryAsync("session-started");
             await WaitForSentAsync(1);
 
-            Assert.AreEqual("vs/session/started", (string)_sent.Single()["event-name"]);
+            Assert.AreEqual("session-started", (string)_sent.Single()["event-name"]);
         }
 
         [TestMethod]
         public async Task EndSessionAsync_SendsSessionEndedAndReleasesHeldEvents()
         {
             _manager.HoldRouting();
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
 
             await _manager.EndSessionAsync(TimeSpan.FromSeconds(3));
 
             CollectionAssert.AreEquivalent(
-                new[] { "vs/session/started", "vs/session/ended" },
+                new[] { "session-started", "session-ended" },
                 _sent.Select(e => (string)e["event-name"]).ToArray());
         }
 
@@ -222,53 +222,53 @@ namespace Codescene.VSExtension.Core.Tests
         public async Task SessionStarted_BlockedAtStartup_IsSentBeforeTheFirstAllowedEvent()
         {
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
             TelemetryUtils.TelemetryEnabledOverrideForTests = true;
 
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
             await WaitForSentAsync(2);
 
-            CollectionAssert.AreEqual(new[] { "vs/session/started", "vs/docs/open-interactive-panel" }, Names());
+            CollectionAssert.AreEqual(new[] { "session-started", "docs-open-interactive-panel" }, Names());
             Assert.IsTrue(_sent[0]["event-time"].ToObject<DateTime>() <= _sent[1]["event-time"].ToObject<DateTime>());
         }
 
         [TestMethod]
         public async Task SessionStarted_SentTwice_IsSentOnce()
         {
-            await _manager.SendTelemetryAsync("session/started");
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
+            await _manager.SendTelemetryAsync("session-started");
 
-            CollectionAssert.AreEqual(new[] { "vs/session/started" }, Names());
+            CollectionAssert.AreEqual(new[] { "session-started" }, Names());
         }
 
         [TestMethod]
         public async Task EndSessionAsync_CalledTwice_SendsOneSessionEnded()
         {
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
 
             await _manager.EndSessionAsync(TimeSpan.FromSeconds(3));
             await _manager.EndSessionAsync(TimeSpan.FromSeconds(3));
 
-            Assert.AreEqual(1, Names().Count(n => n == "vs/session/ended"));
+            Assert.AreEqual(1, Names().Count(n => n == "session-ended"));
         }
 
         [TestMethod]
         public async Task SendTelemetryAsync_AfterEndSession_DoesNotStartANewSession()
         {
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
             await _manager.EndSessionAsync(TimeSpan.FromSeconds(3));
 
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
             await WaitForSentAsync(3);
 
-            Assert.AreEqual(1, Names().Count(n => n == "vs/session/started"));
+            Assert.AreEqual(1, Names().Count(n => n == "session-started"));
         }
 
         [TestMethod]
         public async Task SessionStarted_DroppedWhileHeld_DoesNotCountAsSent()
         {
             var generation = _manager.HoldRouting();
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;
             _manager.RoutingReady(generation);
             TelemetryUtils.TelemetryEnabledOverrideForTests = true;
@@ -282,32 +282,32 @@ namespace Codescene.VSExtension.Core.Tests
         public async Task SessionStarted_DroppedWhileHeld_IsSentAgainBeforeTheNextAllowedEvent()
         {
             var generation = _manager.HoldRouting();
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;
             _manager.RoutingReady(generation);
             TelemetryUtils.TelemetryEnabledOverrideForTests = true;
 
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
             await WaitForSentAsync(2);
 
-            CollectionAssert.AreEqual(new[] { "vs/session/started", "vs/docs/open-interactive-panel" }, Names());
+            CollectionAssert.AreEqual(new[] { "session-started", "docs-open-interactive-panel" }, Names());
         }
 
         [TestMethod]
         public async Task EndSessionAsync_WithTelemetryDisabledAfterStart_BlocksLaterSessionStart()
         {
-            await _manager.SendTelemetryAsync("session/started");
+            await _manager.SendTelemetryAsync("session-started");
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;
 
             await _manager.EndSessionAsync(TimeSpan.FromSeconds(3));
 
             TelemetryUtils.TelemetryEnabledOverrideForTests = true;
-            await _manager.SendTelemetryAsync("docs/open-interactive-panel");
+            await _manager.SendTelemetryAsync("docs-open-interactive-panel");
             await WaitForSentAsync(2);
 
-            CollectionAssert.AreEqual(new[] { "vs/session/started", "vs/docs/open-interactive-panel" }, Names());
-            Assert.AreEqual(1, Names().Count(n => n == "vs/session/started"));
-            Assert.AreEqual(0, Names().Count(n => n == "vs/session/ended"));
+            CollectionAssert.AreEqual(new[] { "session-started", "docs-open-interactive-panel" }, Names());
+            Assert.AreEqual(1, Names().Count(n => n == "session-started"));
+            Assert.AreEqual(0, Names().Count(n => n == "session-ended"));
         }
 
         private TelemetryManager CreateManager(TimeSpan routingBound)
@@ -343,7 +343,7 @@ namespace Codescene.VSExtension.Core.Tests
             }
         }
 
-        private JObject SentEvent(string name) => _sent.Single(e => (string)e["event-name"] == "vs/" + name);
+        private JObject SentEvent(string name) => _sent.Single(e => (string)e["event-name"] == name);
 
         private string?[] Names()
         {
