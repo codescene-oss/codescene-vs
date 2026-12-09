@@ -55,6 +55,7 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        [DoNotParallelize]
         public async Task SendTelemetryAsync_WhenTelemetryIsDisabled_StillUpdatesTheServerContext()
         {
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;

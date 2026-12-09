@@ -15,6 +15,8 @@ namespace Codescene.VSExtension.Core.Application.Cli
     {
         private const string TelemetryContextMethod = "cs-ide/telemetry-context";
 
+        private readonly SemaphoreSlim _telemetryContextSend = new SemaphoreSlim(1, 1);
+
         private string _sentTelemetryContext;
 
         public async Task UpdateTelemetryContextAsync(CancellationToken cancellationToken = default)
@@ -58,6 +60,27 @@ namespace Codescene.VSExtension.Core.Application.Cli
                 return;
             }
 
+            try
+            {
+                await _telemetryContextSend.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            try
+            {
+                await SendLatestTelemetryContextAsync(rpc, onlyIfChanged, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _telemetryContextSend.Release();
+            }
+        }
+
+        private async Task SendLatestTelemetryContextAsync(JsonRpc rpc, bool onlyIfChanged, CancellationToken cancellationToken)
+        {
             string sent = null;
             try
             {

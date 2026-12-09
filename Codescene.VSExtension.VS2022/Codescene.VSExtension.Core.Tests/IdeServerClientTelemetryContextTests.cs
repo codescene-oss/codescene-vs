@@ -119,6 +119,32 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public async Task Update_WithACancelledToken_SendsNothing()
+        {
+            using var client = CreateClient(_context.Object);
+            await client.StartAsync();
+
+            _telemetryEnabled = false;
+            await client.UpdateTelemetryContextAsync(new CancellationToken(true));
+
+            Assert.HasCount(1, _factory.Contexts());
+        }
+
+        [TestMethod]
+        public async Task OverlappingUpdates_LeaveTheLatestConsentWithTheServer()
+        {
+            using var client = CreateClient(_context.Object);
+            await client.StartAsync();
+
+            _telemetryEnabled = false;
+            await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.UpdateTelemetryContextAsync()));
+
+            var contexts = _factory.Contexts();
+            Assert.HasCount(2, contexts);
+            Assert.IsFalse((bool?)contexts[1]["telemetry-enabled"]);
+        }
+
+        [TestMethod]
         public async Task Update_WhenConsentChanges_ResendsTheContext()
         {
             using var client = CreateClient(_context.Object);
