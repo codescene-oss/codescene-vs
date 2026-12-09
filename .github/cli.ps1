@@ -1,3 +1,5 @@
+$ProgressPreference = 'SilentlyContinue'
+
 $cliSettingsPath = "Codescene.VSExtension.VS2022/Codescene.VSExtension.Core/Application/Cli/CliSettingsProvider.cs"
 
 if (-not (Test-Path $cliSettingsPath)) {
