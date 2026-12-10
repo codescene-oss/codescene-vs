@@ -8,6 +8,12 @@
 
 ## Getting started
 
+All build, test and lint commands are `make` targets (`make build`, `make test`, `make iter`, `make test1 TEST=IdeServerClientTests`, ...). The Makefile only forwards to `.github/dev.ps1`, which needs PowerShell 7 (`pwsh`), `dotnet`, and `MSBuild.exe` on `PATH`.
+
+Each step prints a start and a finish line, and its full output goes to `.logs/<step>.log` as it runs. While a step runs it prints a heartbeat every 30 seconds with the log size, and notes when the log has stopped growing. Every step has a timeout; when it is reached the whole process tree is killed and the end of the log is printed. On failure only an excerpt (compiler errors, failed tests) is printed, followed by the log path.
+
+The downloaded assets are fetched again when they are older than their pin: `cs-cwf.zip` against `cwf.version`, `cs-ide.zip` and `cs-agent.zip` against `CliSettingsProvider.cs`. Delete a zip to force a new download.
+
 ## Test releases
 
 GitHub test builds use a tag that includes the commit SHA; the VSIX keeps a numeric `X.Y.Z` version only, which is the version in the tag.
@@ -49,8 +55,8 @@ The release also ships `webview-schema.json` and `message-schema.json`; `.github
 
 Limitations to be aware of:
 
-- `CWF_VERSION` overrides the pin only when `.github/cwf.ps1` is run directly (for example `$env:CWF_VERSION = '2.5.9'; pwsh .github/cwf.ps1`). Make does not see environment overrides, so it will not re-run the download when only the variable changes.
-- After `make updatecwf`, returning to the pinned release needs `.github/cwf.ps1` run directly, or `cs-cwf.zip` deleted so Make downloads it again.
+- `CWF_VERSION` overrides the pin only when `.github/cwf.ps1` is run directly (for example `$env:CWF_VERSION = '2.5.9'; pwsh .github/cwf.ps1`). The build does not see environment overrides, so it will not re-run the download when only the variable changes.
+- After `make updatecwf`, returning to the pinned release needs `.github/cwf.ps1` run directly, or `cs-cwf.zip` deleted so the build downloads it again.
 
 ## CS IDE contract bundle
 
