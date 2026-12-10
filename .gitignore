@@ -418,5 +418,5 @@ FodyWeavers.xsd
 /cs-agent.zip
 /Codescene.VSExtension.VS2022/Codescene.VSExtension.VS2022/cs-agent.exe
 
-.build-timestamp
+.logs/
 .copy-assets
