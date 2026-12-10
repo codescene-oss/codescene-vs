@@ -15,7 +15,6 @@ using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
 using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.Core.Util;
-using Newtonsoft.Json;
 
 namespace Codescene.VSExtension.Core.Application.Telemetry
 {
@@ -234,7 +233,7 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
                     return;
                 }
 
-                var eventPayload = JsonConvert.DeserializeObject(eventJson);
+                var eventPayload = TelemetryUtils.ParseTelemetryEventPayload(eventJson);
                 using (var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 {
                     timeoutCts.CancelAfter(Constants.Timeout.TELEMETRYTIMEOUT);

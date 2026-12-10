@@ -33,7 +33,7 @@ cs-cwf.zip: cwf.version
 updatecwf:
 	@pwsh.exe -File .github/cwf.ps1 -Local
 
-cs-ide.zip:
+cs-ide.zip: Codescene.VSExtension.VS2022/Codescene.VSExtension.Core/Application/Cli/CliSettingsProvider.cs
 	@pwsh.exe .github/cli.ps1 > cs-ide.log 2>&1 && del cs-ide.log || (type cs-ide.log && del cs-ide.log && exit /b 1)
 
 cs-agent.zip: Codescene.VSExtension.VS2022/Codescene.VSExtension.Core/Application/Cli/CliSettingsProvider.cs

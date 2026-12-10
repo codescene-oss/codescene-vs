@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
@@ -48,6 +49,19 @@ namespace Codescene.VSExtension.Core.Util
         public static string GetTelemetryEventJson(TelemetryEvent telemetryEvent, Dictionary<string, object> additionalEventData, IReadOnlyList<string> repositoryPaths)
         {
             return Serialize(telemetryEvent, additionalEventData, repositoryPaths);
+        }
+
+        /// <summary>
+        /// Parses an event built by <see cref="GetTelemetryEventJson(TelemetryEvent, Dictionary{string, object}, IReadOnlyList{string})"/>
+        /// into the payload sent to cs-ide. Date-like strings such as event-time are kept exactly as built,
+        /// instead of being read as dates and written back in another format.
+        /// </summary>
+        public static JToken ParseTelemetryEventPayload(string eventJson)
+        {
+            using (var reader = new JsonTextReader(new StringReader(eventJson)) { DateParseHandling = DateParseHandling.None })
+            {
+                return JToken.ReadFrom(reader);
+            }
         }
 
         /// <summary>
