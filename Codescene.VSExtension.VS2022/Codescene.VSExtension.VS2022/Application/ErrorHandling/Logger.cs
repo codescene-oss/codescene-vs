@@ -3,8 +3,10 @@
 using System;
 using System.ComponentModel.Composition;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Codescene.VSExtension.Core.Interfaces;
+using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.VS2022.Options;
 using Community.VisualStudio.Toolkit;
 using Microsoft.VisualStudio.Shell;
@@ -54,6 +56,7 @@ public class Logger : ILogger
     {
         var fullMessage = $"{message}: {ex}";
         _scheduler.Schedule(ct => WriteLogAsync(fullMessage, ERROR));
+        _scheduler.Schedule(ct => SendErrorTelemetryAsync(ex, message, ct));
     }
 
     public void Info(string message, bool statusBar = false) =>
@@ -87,6 +90,22 @@ public class Logger : ILogger
         if (statusBar)
         {
             _scheduler.Schedule(ct => SendToStatusBarAsync(message));
+        }
+    }
+
+    private async Task SendErrorTelemetryAsync(Exception ex, string context, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var telemetryManager = await VS.GetMefServiceAsync<ITelemetryManager>();
+            if (telemetryManager != null)
+            {
+                await telemetryManager.SendErrorTelemetryAsync(ex, context, cancellationToken);
+            }
+        }
+        catch (Exception e)
+        {
+            Debug($"Unable to send error telemetry: {e.Message}");
         }
     }
 

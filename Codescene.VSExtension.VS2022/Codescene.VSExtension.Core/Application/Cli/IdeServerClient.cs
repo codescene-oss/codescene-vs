@@ -333,7 +333,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
             return LoggedRequestAsync(method, argument, () => InvokeRequestAsync<T>(method, argument, cancellationToken));
         }
 
-        private async Task<T> LoggedRequestAsync<T>(string method, object argument, Func<Task<T>> invoke)
+        private async Task<T> LoggedRequestAsync<T>(string method, object argument, Func<Task<T>> invoke, bool quietFailures = false)
         {
             var id = Interlocked.Increment(ref _requestSeq);
             var started = Stopwatch.StartNew();
@@ -354,16 +354,35 @@ namespace Codescene.VSExtension.Core.Application.Cli
             catch (DevtoolsException ex) when (ex.AuthErrorCode != null || ex.Status == -32601)
             {
                 var code = ex.AuthErrorCode ?? ex.Status.ToString();
-                _logger.Warn(
-                    "[cs-ide] request failed id=" + id + " method=" + method + " durationMs=" + started.ElapsedMilliseconds + " code=" + code);
+                LogRequestFailure(
+                    "[cs-ide] request failed id=" + id + " method=" + method + " durationMs=" + started.ElapsedMilliseconds + " code=" + code,
+                    null,
+                    quietFailures);
                 throw;
             }
             catch (Exception ex)
             {
-                _logger.Error(
+                LogRequestFailure(
                     "[cs-ide] request failed id=" + id + " method=" + method + " durationMs=" + started.ElapsedMilliseconds + ": " + ex.Message,
-                    ex);
+                    ex,
+                    quietFailures);
                 throw;
+            }
+        }
+
+        private void LogRequestFailure(string message, Exception ex, bool quiet)
+        {
+            if (quiet)
+            {
+                _logger.Debug(message);
+            }
+            else if (ex == null)
+            {
+                _logger.Warn(message);
+            }
+            else
+            {
+                _logger.Error(message, ex);
             }
         }
 

@@ -38,6 +38,8 @@ namespace Codescene.VSExtension.Core.Interfaces.Cli
 
         Task UpdateTelemetryContextAsync(CancellationToken cancellationToken = default);
 
+        Task<bool> TelemetryErrorAsync(TelemetryErrorParams error, CancellationToken cancellationToken = default);
+
         Task<string> DeviceIdAsync(CancellationToken cancellationToken = default);
 
         Task<string> CodeHealthRulesTemplateAsync(CancellationToken cancellationToken = default);

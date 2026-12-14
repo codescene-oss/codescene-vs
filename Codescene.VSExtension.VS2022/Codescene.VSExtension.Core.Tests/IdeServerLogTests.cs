@@ -90,6 +90,20 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public void Summarize_TelemetryErrorUsesTheNameAndAccepted()
+        {
+            Assert.Contains("name=System.Exception", IdeServerLog.SummarizeRequest(
+                "cs-ide/telemetry-error",
+                new TelemetryErrorParams { Name = "System.Exception", Message = "secret" }));
+            Assert.DoesNotContain("secret", IdeServerLog.SummarizeRequest(
+                "cs-ide/telemetry-error",
+                new TelemetryErrorParams { Name = "System.Exception", Message = "secret" }));
+            Assert.Contains("accepted=True", IdeServerLog.SummarizeResponse(
+                "cs-ide/telemetry-error",
+                new TelemetryErrorResponse { Accepted = true }));
+        }
+
+        [TestMethod]
         public void SummarizeRequest_TelemetryUsesEventName()
         {
             var summary = IdeServerLog.SummarizeRequest(
