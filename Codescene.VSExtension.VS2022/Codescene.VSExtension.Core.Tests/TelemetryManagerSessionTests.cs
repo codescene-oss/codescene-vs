@@ -20,6 +20,7 @@ using Newtonsoft.Json.Linq;
 namespace Codescene.VSExtension.Core.Tests
 {
     [TestClass]
+    [DoNotParallelize]
     public class TelemetryManagerSessionTests
     {
         private const string RepositoryRoot = @"C:\Users\alice\src\repo";

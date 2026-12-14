@@ -13,6 +13,7 @@ using Newtonsoft.Json;
 namespace Codescene.VSExtension.Core.Tests
 {
     [TestClass]
+    [DoNotParallelize]
     public class TelemetryManagerTests
     {
         private Mock<ILogger> _mockLogger;
@@ -39,7 +40,6 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        [DoNotParallelize]
         public async Task SendTelemetryAsync_WhenEnableTelemetryIsFalse_DoesNotCallCli()
         {
             TelemetryUtils.TelemetryEnabledOverrideForTests = null;
@@ -57,7 +57,6 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        [DoNotParallelize]
         public async Task SendTelemetryAsync_WhenTelemetryIsDisabled_StillUpdatesTheServerContext()
         {
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;
@@ -209,7 +208,6 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        [DoNotParallelize]
         public async Task SendErrorTelemetryAsync_WhenTelemetryIsDisabled_DoesNotSend()
         {
             TelemetryUtils.TelemetryEnabledOverrideForTests = false;
