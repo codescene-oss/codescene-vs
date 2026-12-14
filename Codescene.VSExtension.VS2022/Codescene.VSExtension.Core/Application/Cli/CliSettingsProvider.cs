@@ -13,9 +13,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
     {
         // single point of truth for CLI version
         // used by the build pipeline to bundle the CLI with the extension
-        public string RequiredDevToolVersion => "ae78b78d579a4a19ba4e6f4384a4e00988c5adc2"; // 1.0.108
+        public string RequiredDevToolVersion => "1fd9bc93efe790179072cc422ba0bbded59f62a4"; // 1.0.109
 
-        public string RequiredCliBinarySha256 => "eee471015a6525849f78c2a97248f1ad4533a84d844a4d0de7aaab4740b4f2f1";
+        public string RequiredCliBinarySha256 => "a3366f0ce043d3cdafaf741f594cc799fa534cfaa17d707f67c36ab941d9726e";
 
         public string CliArtifactName => $"cs-ide-windows-amd64-{RequiredDevToolVersion}.zip";
 
