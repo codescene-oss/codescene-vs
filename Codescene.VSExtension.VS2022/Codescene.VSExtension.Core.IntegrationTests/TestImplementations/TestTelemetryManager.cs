@@ -17,6 +17,9 @@ namespace Codescene.VSExtension.Core.IntegrationTests.TestImplementations
             await Mock.Object.SendTelemetryAsync(eventName, additionalEventData, cancellationToken);
         }
 
+        public Task SendErrorTelemetryAsync(Exception ex, string context, CancellationToken cancellationToken = default) =>
+            Mock.Object.SendErrorTelemetryAsync(ex, context, cancellationToken) ?? Task.CompletedTask;
+
         public int HoldRouting() => Mock.Object.HoldRouting();
 
         public void RoutingReady(int generation) => Mock.Object.RoutingReady(generation);

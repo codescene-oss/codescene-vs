@@ -14,6 +14,7 @@ using Codescene.VSExtension.Core.Interfaces.Auth;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
 using Codescene.VSExtension.Core.Interfaces.Telemetry;
+using Codescene.VSExtension.Core.Models.Cli.Rpc;
 using Codescene.VSExtension.Core.Util;
 
 namespace Codescene.VSExtension.Core.Application.Telemetry
@@ -30,6 +31,7 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
         private readonly ITelemetryRepositoryPaths _repositoryPaths;
         private readonly TelemetryRoutingGate<QueuedEvent> _gate;
         private readonly ConcurrentDictionary<Task, byte> _inFlight = new ConcurrentDictionary<Task, byte>();
+        private readonly AsyncLocal<bool> _reportingError = new AsyncLocal<bool>();
         private readonly object _sessionLock = new object();
         private bool _sessionStarted;
         private bool _sessionEnded;
@@ -101,6 +103,30 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
 
             var item = new QueuedEvent(eventName, additionalEventData, DateTime.UtcNow.ToString("o"));
             await DispatchAsync(item, cancellationToken).ConfigureAwait(false);
+        }
+
+        public async Task SendErrorTelemetryAsync(Exception ex, string context, CancellationToken cancellationToken = default)
+        {
+            if (ex == null || !CanReportError())
+            {
+                return;
+            }
+
+            _reportingError.Value = true;
+            try
+            {
+                await _client.UpdateTelemetryContextAsync(cancellationToken).ConfigureAwait(false);
+                var repositoryPaths = await ResolveRepositoryPathsAsync(null).ConfigureAwait(false);
+                await _client.TelemetryErrorAsync(TelemetryErrorParams.From(ex, context, repositoryPaths), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                _logger.Debug($"Unable to send error telemetry: {e.Message}");
+            }
+            finally
+            {
+                _reportingError.Value = false;
+            }
         }
 
         public int HoldRouting() => _gate.Hold();
@@ -285,6 +311,8 @@ namespace Codescene.VSExtension.Core.Application.Telemetry
         }
 
         private bool IsTelemetryAllowed() => _telemetryContext.IsTelemetryAllowed();
+
+        private bool CanReportError() => !_reportingError.Value && IsTelemetryAllowed();
 
         private sealed class QueuedEvent
         {

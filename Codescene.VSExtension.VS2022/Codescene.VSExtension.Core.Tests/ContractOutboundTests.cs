@@ -42,6 +42,7 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         [DataRow("telemetry-params")]
         [DataRow("telemetry-context-params")]
+        [DataRow("telemetry-error-params")]
         [DataRow("review-files-params")]
         [DataRow("watch-files-params")]
         [DataRow("stop-watch-files-params")]
@@ -135,6 +136,45 @@ namespace Codescene.VSExtension.Core.Tests
 
                 AssertSent("telemetry-context-params", expected, sent);
             }
+        }
+
+        [TestMethod]
+        [DataRow("minimal")]
+        [DataRow("full")]
+        public async Task TelemetryError_SentByTheClient_ValidatesWithKebabKeys(string variant)
+        {
+            var fixture = (JObject)_bundle.Fixture("telemetry-error-params", variant, FixtureForm.Wire);
+            var response = (JObject)_bundle.Fixture("telemetry-error-response", variant, FixtureForm.Wire);
+            var (server, harness) = await StartHarnessAsync();
+            server.TelemetryErrorResponse = response;
+            var error = new TelemetryErrorParams
+            {
+                Name = Text(fixture, "name"),
+                Message = (string?)fixture["message"],
+                Stack = (string?)fixture["stack"],
+                Context = (string?)fixture["context"],
+                RepositoryPaths = fixture["repository-paths"]?.ToObject<string[]>(),
+            };
+
+            var accepted = await harness.Client.TelemetryErrorAsync(error);
+            var sent = await WaitForAsync(server.TelemetryError.Task);
+
+            AssertSent("telemetry-error-params", fixture, sent);
+            Assert.AreEqual((bool)Required(response, "accepted"), accepted);
+        }
+
+        [TestMethod]
+        public async Task TelemetryError_FromAnExceptionWithoutContext_SendsOnlyTheKeysItHas()
+        {
+            var (server, harness) = await StartHarnessAsync();
+
+            await harness.Client.TelemetryErrorAsync(TelemetryErrorParams.From(new InvalidOperationException(string.Empty), null, Array.Empty<string>()));
+            var sent = await WaitForAsync(server.TelemetryError.Task);
+
+            CollectionAssert.AreEquivalent(new[] { "name", "stack" }, sent.Properties().Select(property => property.Name).ToArray());
+            Assert.AreEqual("System.InvalidOperationException", (string?)sent["name"]);
+            var (schemaFile, definition) = _bundle.FixtureSchema("telemetry-error-params");
+            _bundle.Validate(schemaFile, definition, sent);
         }
 
         [TestMethod]
@@ -312,6 +352,10 @@ namespace Codescene.VSExtension.Core.Tests
 
             public TaskCompletionSource<JObject> TelemetryContext { get; } = new TaskCompletionSource<JObject>();
 
+            public TaskCompletionSource<JObject> TelemetryError { get; } = new TaskCompletionSource<JObject>();
+
+            public JObject? TelemetryErrorResponse { get; set; }
+
             public TaskCompletionSource<JObject> ReviewFiles { get; } = new TaskCompletionSource<JObject>();
 
             public TaskCompletionSource<JObject> WatchFiles { get; } = new TaskCompletionSource<JObject>();
@@ -330,6 +374,13 @@ namespace Codescene.VSExtension.Core.Tests
             {
                 TelemetryContext.TrySetResult(parameters);
                 return _bundle.Fixture("telemetry-context-response", "minimal", FixtureForm.Wire);
+            }
+
+            [JsonRpcMethod("cs-ide/telemetry-error", UseSingleObjectParameterDeserialization = true)]
+            public object OnTelemetryError(JObject parameters)
+            {
+                TelemetryError.TrySetResult(parameters);
+                return TelemetryErrorResponse ?? _bundle.Fixture("telemetry-error-response", "minimal", FixtureForm.Wire);
             }
 
             [JsonRpcMethod("cs-ide/reviewFiles", UseSingleObjectParameterDeserialization = true)]

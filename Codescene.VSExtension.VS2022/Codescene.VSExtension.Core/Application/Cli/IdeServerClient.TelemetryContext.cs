@@ -21,15 +21,29 @@ namespace Codescene.VSExtension.Core.Application.Cli
 
         public async Task UpdateTelemetryContextAsync(CancellationToken cancellationToken = default)
         {
+            if (_telemetryContext == null)
+            {
+                return;
+            }
+
+            var rpc = await StartedRpcAsync().ConfigureAwait(false);
+            if (rpc != null)
+            {
+                await SendTelemetryContextAsync(rpc, true, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        private async Task<JsonRpc> StartedRpcAsync()
+        {
             Task<ServerMetadata> start;
             lock (_gate)
             {
                 start = _startTask;
             }
 
-            if (start == null || _telemetryContext == null)
+            if (start == null)
             {
-                return;
+                return null;
             }
 
             try
@@ -38,18 +52,12 @@ namespace Codescene.VSExtension.Core.Application.Cli
             }
             catch (Exception)
             {
-                return;
+                return null;
             }
 
-            JsonRpc rpc;
             lock (_gate)
             {
-                rpc = _rpc;
-            }
-
-            if (rpc != null)
-            {
-                await SendTelemetryContextAsync(rpc, true, cancellationToken).ConfigureAwait(false);
+                return _rpc;
             }
         }
 

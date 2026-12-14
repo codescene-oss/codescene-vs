@@ -18,6 +18,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
             {
                 { "cs-ide/telemetry", argument => LogFields.Format(LogFields.Field("eventName", TelemetryEventName(argument))) },
                 { "cs-ide/telemetry-context", argument => LogFields.Format(LogFields.Field("telemetryEnabled", (argument as TelemetryContextParams)?.TelemetryEnabled)) },
+                { "cs-ide/telemetry-error", argument => LogFields.Format(LogFields.Field("name", (argument as TelemetryErrorParams)?.Name)) },
                 { "cs-ide/check-rules", SummarizeCheckRulesRequest },
                 { "cs-ide/getWatchInventory", SummarizeInventoryRequest },
             };
@@ -27,6 +28,7 @@ namespace Codescene.VSExtension.Core.Application.Cli
             {
                 { "cs-ide/device-id", argument => LogFields.Format(LogFields.Field("ok", true)) },
                 { "cs-ide/code-health-rules-template", argument => LogFields.Format(LogFields.Field("ok", true)) },
+                { "cs-ide/telemetry-error", result => LogFields.Format(LogFields.Field("accepted", (result as TelemetryErrorResponse)?.Accepted)) },
                 { "cs-ide/check-rules", SummarizeCheckRulesResponse },
                 { "cs-ide/getWatchInventory", SummarizeInventoryResponse },
             };

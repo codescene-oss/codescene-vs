@@ -157,6 +157,8 @@ namespace Codescene.VSExtension.Core.Tests
             return Task.CompletedTask;
         }
 
+        public Task SendErrorTelemetryAsync(Exception ex, string context, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         public int HoldRouting() => 0;
 
         public void RoutingReady(int generation)

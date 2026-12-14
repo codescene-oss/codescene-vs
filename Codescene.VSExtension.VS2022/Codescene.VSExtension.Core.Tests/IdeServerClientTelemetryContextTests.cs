@@ -20,11 +20,13 @@ namespace Codescene.VSExtension.Core.Tests
     public class IdeServerClientTelemetryContextTests
     {
         private const string ContextMethod = "cs-ide/telemetry-context";
+        private const string ErrorMethod = "cs-ide/telemetry-error";
 
         private string _tempFilePath = null!;
         private Mock<ICliSettingsProvider> _settings = null!;
         private Mock<ITelemetryContextProvider> _context = null!;
         private RecordingProcessFactory _factory = null!;
+        private Mock<ILogger> _logger = null!;
         private bool _telemetryEnabled;
 
         [TestInitialize]
@@ -47,6 +49,7 @@ namespace Codescene.VSExtension.Core.Tests
                 TelemetryEnabled = _telemetryEnabled,
             });
             _factory = new RecordingProcessFactory();
+            _logger = new Mock<ILogger>();
         }
 
         [TestCleanup]
@@ -208,6 +211,59 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.IsEmpty(_factory.Contexts());
         }
 
+        [TestMethod]
+        public async Task TelemetryError_BeforeTheServerStarted_StartsNothingAndIsNotAccepted()
+        {
+            using var client = CreateClient(_context.Object);
+
+            var accepted = await client.TelemetryErrorAsync(new TelemetryErrorParams { Name = "System.Exception" });
+
+            Assert.IsFalse(accepted);
+            Assert.AreEqual(0, _factory.StartCount);
+        }
+
+        [TestMethod]
+        public async Task TelemetryError_ToTheStartedServer_FollowsTheContextAndReturnsAccepted()
+        {
+            using var client = CreateClient(_context.Object);
+            await client.StartAsync();
+
+            var accepted = await client.TelemetryErrorAsync(new TelemetryErrorParams { Name = "System.Exception", Context = "fake-context" });
+
+            Assert.IsTrue(accepted);
+            var methods = _factory.Methods();
+            Assert.IsLessThan(methods.IndexOf(ErrorMethod), methods.IndexOf(ContextMethod));
+            var sent = _factory.Errors().Single();
+            Assert.AreEqual("System.Exception", (string?)sent["name"]);
+            Assert.AreEqual("fake-context", (string?)sent["context"]);
+        }
+
+        [TestMethod]
+        public async Task TelemetryError_WhenTheServerFails_LogsOnlyAtDebugAndIsNotAccepted()
+        {
+            _factory.RejectErrors = true;
+            using var client = CreateClient(_context.Object);
+            await client.StartAsync();
+
+            var accepted = await client.TelemetryErrorAsync(new TelemetryErrorParams { Name = "System.Exception" });
+
+            Assert.IsFalse(accepted);
+            Assert.HasCount(1, _factory.Errors());
+            _logger.Verify(x => x.Error(It.IsAny<string>(), It.IsAny<Exception>()), Times.Never);
+            _logger.Verify(x => x.Warn(It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+            _logger.Verify(x => x.Debug(It.Is<string>(message => message.Contains(ErrorMethod))), Times.AtLeastOnce());
+        }
+
+        [TestMethod]
+        public async Task TelemetryError_WithoutAnError_SendsNothing()
+        {
+            using var client = CreateClient(_context.Object);
+            await client.StartAsync();
+
+            Assert.IsFalse(await client.TelemetryErrorAsync(null!));
+            Assert.IsEmpty(_factory.Errors());
+        }
+
         private static async Task WaitUntilAsync(Func<bool> condition)
         {
             var deadline = DateTime.UtcNow.AddSeconds(5);
@@ -233,7 +289,7 @@ namespace Codescene.VSExtension.Core.Tests
         {
             var userSettings = new Mock<ISettingsProvider>();
             userSettings.Setup(x => x.ServerWorkerThreads).Returns(0);
-            return new IdeServerClient(_settings.Object, new Mock<ILogger>().Object, _factory, userSettings.Object, TimeSpan.FromSeconds(5), context);
+            return new IdeServerClient(_settings.Object, _logger.Object, _factory, userSettings.Object, TimeSpan.FromSeconds(5), context);
         }
 
         private sealed class RecordingProcessFactory : IIdeServerProcessFactory, IDisposable
@@ -242,6 +298,8 @@ namespace Codescene.VSExtension.Core.Tests
             private readonly List<(JsonRpc Rpc, Stream Stream)> _connections = new List<(JsonRpc Rpc, Stream Stream)>();
 
             public bool RejectFirstContext { get; set; }
+
+            public bool RejectErrors { get; set; }
 
             public int StartCount => Servers.Count;
 
@@ -267,6 +325,8 @@ namespace Codescene.VSExtension.Core.Tests
             public List<string> Methods() => _received.Select(item => item.Method).ToList();
 
             public List<JObject> Contexts() => _received.Where(item => item.Method == ContextMethod).Select(item => item.Params).ToList();
+
+            public List<JObject> Errors() => _received.Where(item => item.Method == ErrorMethod).Select(item => item.Params).ToList();
 
             public void Record(string method, JObject parameters) => _received.Enqueue((method, parameters));
 
@@ -299,6 +359,18 @@ namespace Codescene.VSExtension.Core.Tests
                 if (_factory.RejectFirstContext)
                 {
                     _factory.RejectFirstContext = false;
+                    throw new InvalidOperationException("rejected");
+                }
+
+                return new { accepted = true };
+            }
+
+            [JsonRpcMethod(ErrorMethod, UseSingleObjectParameterDeserialization = true)]
+            public object OnTelemetryError(JObject parameters)
+            {
+                _factory.Record(ErrorMethod, parameters);
+                if (_factory.RejectErrors)
+                {
                     throw new InvalidOperationException("rejected");
                 }
 

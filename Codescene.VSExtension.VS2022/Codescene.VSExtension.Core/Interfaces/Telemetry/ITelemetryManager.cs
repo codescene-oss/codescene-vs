@@ -11,6 +11,8 @@ namespace Codescene.VSExtension.Core.Interfaces.Telemetry
     {
         Task SendTelemetryAsync(string eventName, Dictionary<string, object> additionalEventData = null, CancellationToken cancellationToken = default);
 
+        Task SendErrorTelemetryAsync(Exception ex, string context, CancellationToken cancellationToken = default);
+
         int HoldRouting();
 
         void RoutingReady(int generation);

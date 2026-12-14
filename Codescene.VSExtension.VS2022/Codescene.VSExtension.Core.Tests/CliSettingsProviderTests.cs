@@ -9,8 +9,8 @@ namespace Codescene.VSExtension.Core.Tests
     [TestClass]
     public class CliSettingsProviderTests
     {
-        private readonly string expectedVersion = "ae78b78d579a4a19ba4e6f4384a4e00988c5adc2";
-        private readonly string expectedCliBinarySha256 = "eee471015a6525849f78c2a97248f1ad4533a84d844a4d0de7aaab4740b4f2f1";
+        private readonly string expectedVersion = "1fd9bc93efe790179072cc422ba0bbded59f62a4";
+        private readonly string expectedCliBinarySha256 = "a3366f0ce043d3cdafaf741f594cc799fa534cfaa17d707f67c36ab941d9726e";
 
         [TestMethod]
         public void RequiredDevToolVersion_ShouldReturnExpectedValue()
