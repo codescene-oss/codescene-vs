@@ -39,6 +39,7 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        [DoNotParallelize]
         public async Task SendTelemetryAsync_WhenEnableTelemetryIsFalse_DoesNotCallCli()
         {
             TelemetryUtils.TelemetryEnabledOverrideForTests = null;
