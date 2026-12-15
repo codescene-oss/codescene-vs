@@ -51,7 +51,8 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
         public async Task<bool> EnsureSavedAsync(string path)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            if (!_refactoringHost.IsDirty(path))
+            var document = await OpenTextDocumentAsync(path);
+            if (document?.IsDirty != true)
             {
                 return true;
             }
@@ -63,26 +64,26 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
 
             await _refactoringHost.SaveAsync(path);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            return !_refactoringHost.IsDirty(path);
+            return !document.IsDirty;
         }
 
         public async Task<bool> ReplaceAndSaveAsync(string path, string expected, string text)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            var docView = await VS.Documents.IsOpenAsync(path) ? await VS.Documents.GetDocumentViewAsync(path) : null;
-            if (!(docView?.TextBuffer is ITextBuffer buffer))
+            var document = await OpenTextDocumentAsync(path);
+            if (document == null)
             {
                 return ReplaceOnDisk(path, expected, text);
             }
 
-            if (!ReplaceInBuffer(buffer, expected, text))
+            if (!ReplaceInBuffer(document.TextBuffer, expected, text))
             {
                 return false;
             }
 
             await _refactoringHost.SaveAsync(path);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            if (_refactoringHost.IsDirty(path))
+            if (document.IsDirty)
             {
                 throw new IOException($"Could not save {Path.GetFileName(path)}");
             }
@@ -94,6 +95,12 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             await VS.Documents.OpenAsync(path);
+        }
+
+        private static async Task<ITextDocument> OpenTextDocumentAsync(string path)
+        {
+            var docView = await VS.Documents.IsOpenAsync(path) ? await VS.Documents.GetDocumentViewAsync(path) : null;
+            return docView?.Document;
         }
 
         private static bool ReplaceInBuffer(ITextBuffer buffer, string expected, string text)
