@@ -46,5 +46,16 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.AreEqual(2, changes);
             Assert.AreEqual(0, jobs.Jobs.Count);
         }
+
+        [TestMethod]
+        public void Add_WithAnEmptyOrInvalidPath_StillKeysTheJob()
+        {
+            var jobs = new FixGoalJobs();
+
+            Assert.IsTrue(jobs.Add(2, string.Empty));
+            Assert.IsFalse(jobs.Add(2, null!));
+            Assert.IsTrue(jobs.Add(2, @"C:\repo\a|b.js"));
+            Assert.IsTrue(jobs.Has(2, "c:/repo/A|B.js"));
+        }
     }
 }

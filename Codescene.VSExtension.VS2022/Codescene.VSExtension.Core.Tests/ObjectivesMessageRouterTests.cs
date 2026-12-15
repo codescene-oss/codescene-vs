@@ -89,6 +89,35 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public async Task GoalWorkSessionStart_WithoutAGoalId_IsIgnored()
+        {
+            Assert.IsTrue(await _router.TryRouteAsync("goal-work-session-start", JObject.Parse(@"{""goalId"":""two""}")));
+
+            _client.Verify(x => x.GoalWorkSessionStartAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task FixGoal_WithoutAPath_IsIgnored()
+        {
+            Assert.IsTrue(await _router.TryRouteAsync("fix-goal", JObject.Parse(@"{""goalId"":2}")));
+
+            _host.Verify(x => x.EnsureSavedAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task FailingHandler_IsLoggedAndTheMessageStillHandled()
+        {
+            var logger = new Mock<ILogger>();
+            var starter = new Lazy<GoalWorkSessionStarter>(() => throw new InvalidOperationException("boom"));
+            var fixer = new Lazy<GoalFixRunner>(() => throw new InvalidOperationException("boom"));
+            var router = new ObjectivesMessageRouter(_service.Object, _availability.Object, starter, fixer, logger.Object);
+
+            Assert.IsTrue(await router.TryRouteAsync("goal-work-session-start", JObject.Parse(@"{""goalId"":2}")));
+
+            logger.Verify(x => x.Error(It.Is<string>(m => m.Contains("goal-work-session-start")), It.IsAny<Exception>()));
+        }
+
+        [TestMethod]
         public async Task FixGoal_ForAFileOutsideTheGoal_IsIgnored()
         {
             Assert.IsTrue(await _router.TryRouteAsync("fix-goal", JObject.Parse(@"{""goalId"":2,""path"":""src/other.js""}")));

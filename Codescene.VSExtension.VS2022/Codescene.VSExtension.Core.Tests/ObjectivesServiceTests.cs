@@ -177,6 +177,59 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.IsNull(_service.FindSnapshotWithGoal(99));
         }
 
+        [TestMethod]
+        public async Task Start_Twice_StartsTheClientOnce()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+
+            await _service.StartAsync();
+
+            Assert.AreEqual(1, _client.Requests.Count);
+        }
+
+        [TestMethod]
+        public async Task ServerStart_WithTheSameOrNoMetadata_KeepsTheSnapshot()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+
+            _client.RaiseServerStarted(_client.Metadata);
+            _client.RaiseServerStarted(null!);
+
+            Assert.AreEqual(1, _client.Requests.Count);
+            Assert.IsTrue(ObjectivesSnapshot.ContainsGoal(_service.Current, 2));
+        }
+
+        [TestMethod]
+        public async Task ObjectivesChanged_WithoutARepoRoot_IsIgnored()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+            var before = _changes;
+
+            _client.RaiseObjectivesChanged(new JObject { ["state"] = "ok" });
+
+            Assert.AreEqual(before, _changes);
+            Assert.IsTrue(ObjectivesSnapshot.ContainsGoal(_service.Current, 2));
+        }
+
+        [TestMethod]
+        public async Task Dispose_StopsListeningToTheClient()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+
+            _service.Dispose();
+            _client.RaiseObjectivesChanged(Snapshot(Repo, 5));
+
+            Assert.IsFalse(ObjectivesSnapshot.ContainsGoal(_service.Current, 5));
+        }
+
         internal static JObject Snapshot(string repo, int goalId)
         {
             return new JObject

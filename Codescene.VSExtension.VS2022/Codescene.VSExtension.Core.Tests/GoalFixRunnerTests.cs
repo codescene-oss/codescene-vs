@@ -38,6 +38,8 @@ namespace Codescene.VSExtension.Core.Tests
         private Mock<IObjectivesHost> _host = null!;
         private Mock<IIdeServerObjectivesClient> _client = null!;
         private Mock<IProviderKeyStore> _keyStore = null!;
+        private Mock<ITelemetryManager> _telemetry = null!;
+        private Mock<ILogger> _logger = null!;
         private List<string> _events = null!;
         private List<Dictionary<string, object>> _eventData = null!;
         private List<(ObjectivesNoticeLevel Level, string Message)> _notices = null!;
@@ -57,7 +59,8 @@ namespace Codescene.VSExtension.Core.Tests
             _client = new Mock<IIdeServerObjectivesClient>();
             _keyStore = new Mock<IProviderKeyStore>();
             var settings = new Mock<ISettingsProvider>();
-            var telemetry = new Mock<ITelemetryManager>();
+            _telemetry = new Mock<ITelemetryManager>();
+            _logger = new Mock<ILogger>();
             _events = new List<string>();
             _eventData = new List<Dictionary<string, object>>();
             _notices = new List<(ObjectivesNoticeLevel, string)>();
@@ -67,7 +70,7 @@ namespace Codescene.VSExtension.Core.Tests
 
             _keyStore.Setup(x => x.GetAll()).Returns(new Dictionary<string, string> { { "anthropic", "key" } });
             settings.SetupGet(x => x.AgentModel).Returns("anthropic/claude-sonnet-5-5");
-            telemetry.Setup(x => x.SendTelemetryAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()))
+            _telemetry.Setup(x => x.SendTelemetryAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()))
                 .Callback<string, Dictionary<string, object>, CancellationToken>((name, data, _) =>
                 {
                     _events.Add(name);
@@ -95,9 +98,9 @@ namespace Codescene.VSExtension.Core.Tests
                 _refactoringHost.Object,
                 _host.Object,
                 _client.Object,
-                telemetry.Object,
+                _telemetry.Object,
                 _jobs,
-                new Mock<ILogger>().Object);
+                _logger.Object);
         }
 
         [TestMethod]
@@ -328,6 +331,78 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.AreEqual(1, agentInput.Line);
             Assert.AreEqual(Fixed, _document);
             Assert.AreEqual("The Refactoring Agent changed orders.js. Resolved Complex Method in orders.", _notices.Single().Message);
+        }
+
+        [TestMethod]
+        public async Task FindingGoal_WithoutAChange_LeavesTheFileAndIsNotReviewed()
+        {
+            var goal = new FixGoalTarget
+            {
+                GoalId = 4,
+                RepoRoot = "C:\\repo",
+                Path = "src/orders.js",
+                Finding = new GoalFinding { Function = "orders", Issues = new[] { "Complex Method" }, Line = 1 },
+            };
+            _runner.Setup(x => x.RunAsync<AgentOutput>(AgentSkill.RenderCodeFix, It.IsAny<string>(), It.IsAny<object>(), It.IsAny<Action<string>>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new AgentOutput
+                {
+                    FixResult = "fix_proposed",
+                    TaskId = "t",
+                    Changes = new[] { new AgentChange { File = "src/orders.js", ChangeType = "whole_file", WholeFileContent = Body } },
+                });
+
+            await _fixer.FixAsync(goal, "objectives");
+
+            Assert.AreEqual(Body, _document);
+            Assert.AreEqual("ai-fix-task-no-suggestion", _events.Last());
+            _client.Verify(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task NoImprovement_LogsTheAgentExplanation()
+        {
+            AgentAnswers(new FixGoalOutput { FixResult = "unable_to_fix", Explanation = "Already as simple as it gets" });
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            _logger.Verify(x => x.Info("Already as simple as it gets", It.IsAny<bool>()));
+        }
+
+        [TestMethod]
+        public async Task FailingOpen_IsLogged()
+        {
+            _choice = GoalFixRunner.OpenAction;
+            _host.Setup(x => x.OpenDocumentAsync(It.IsAny<string>())).ThrowsAsync(new InvalidOperationException("no window"));
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            _logger.Verify(x => x.Error("[fix-goal] Open or Undo failed", It.IsAny<Exception>()));
+        }
+
+        [TestMethod]
+        public async Task FailingNotification_IsLogged()
+        {
+            _refactoringHost.SetupSequence(x => x.ReadDocumentText(It.IsAny<string>()))
+                .Returns(Body)
+                .Returns(Body + "// typed");
+            _host.Setup(x => x.NotifyAsync(It.IsAny<ObjectivesNoticeLevel>(), It.IsAny<string>(), It.IsAny<string[]>()))
+                .ThrowsAsync(new InvalidOperationException("no shell"));
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            _logger.Verify(x => x.Error("[fix-goal] Notification failed", It.IsAny<Exception>()));
+        }
+
+        [TestMethod]
+        public async Task FailingTelemetry_DoesNotStopTheFix()
+        {
+            _telemetry.Setup(x => x.SendTelemetryAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new InvalidOperationException("offline"));
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            Assert.AreEqual(Fixed, _document);
+            _logger.Verify(x => x.Debug(It.Is<string>(m => m.Contains("ai-fix-task-requested") && m.Contains("offline"))));
         }
 
         private void AgentAnswers(FixGoalOutput output)

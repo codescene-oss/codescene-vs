@@ -4,6 +4,8 @@ using Codescene.VSExtension.Core.Application.Objectives;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Models.Agent;
 using Codescene.VSExtension.Core.Models.Cli.Review;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Codescene.VSExtension.Core.Tests
 {
@@ -129,6 +131,33 @@ namespace Codescene.VSExtension.Core.Tests
             var finding = new GoalFinding { Function = "orders", Issues = new[] { "Complex Method", "Bumpy Road Ahead" }, Line = 12 };
 
             Assert.AreEqual(details, GoalFixResult.ForFinding("code", finding, outcome).Details);
+        }
+
+        [TestMethod]
+        public void FixGoalOutput_ReadsTheAgentFile()
+        {
+            var json = new JObject
+            {
+                ["schema_version"] = "1",
+                ["task_id"] = "fix-goal-1",
+                ["fix_result"] = "target_reached",
+                ["confidence"] = "high",
+                ["explanation"] = "Split the method",
+                ["estimated_score"] = 9.4,
+                ["whole_file_content"] = "x",
+                ["generated_at"] = "2026-12-15T10:00:00Z",
+            };
+
+            var output = JsonConvert.DeserializeObject<FixGoalOutput>(json.ToString(), new JsonSerializerSettings { DateParseHandling = DateParseHandling.None });
+
+            Assert.AreEqual("1", output?.SchemaVersion);
+            Assert.AreEqual("fix-goal-1", output?.TaskId);
+            Assert.AreEqual("target_reached", output?.FixResult);
+            Assert.AreEqual("high", output?.Confidence);
+            Assert.AreEqual("Split the method", output?.Explanation);
+            Assert.AreEqual(9.4, output?.EstimatedScore);
+            Assert.AreEqual("x", output?.WholeFileContent);
+            Assert.AreEqual("2026-12-15T10:00:00Z", output?.GeneratedAt);
         }
 
         private static CliReviewModel Review(params (string Function, string Smell)[] smells)
