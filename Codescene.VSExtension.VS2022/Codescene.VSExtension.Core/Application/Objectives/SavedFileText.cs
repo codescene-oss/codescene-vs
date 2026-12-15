@@ -79,9 +79,15 @@ namespace Codescene.VSExtension.Core.Application.Objectives
 
         private static void Overwrite(FileStream stream, byte[] bytes)
         {
+            if (bytes.Length > stream.Length)
+            {
+                stream.SetLength(bytes.Length);
+                stream.Flush(true);
+            }
+
             stream.Position = 0;
-            stream.SetLength(0);
             stream.Write(bytes, 0, bytes.Length);
+            stream.SetLength(bytes.Length);
             stream.Flush(true);
         }
     }

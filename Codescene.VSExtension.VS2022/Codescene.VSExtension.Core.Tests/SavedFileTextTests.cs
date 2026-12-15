@@ -49,6 +49,18 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        [DataRow("a much longer original body that gets shorter", "short")]
+        [DataRow("short", "a much longer replacement body than the original")]
+        public void Replace_ToAShorterOrLongerText_LeavesNoTrailingBytes(string before, string after)
+        {
+            File.WriteAllText(_path, before);
+
+            Assert.IsTrue(SavedFileText.Replace(_path, before, after));
+
+            CollectionAssert.AreEqual(Encoding.UTF8.GetBytes(after), File.ReadAllBytes(_path));
+        }
+
+        [TestMethod]
         public void Replace_WhenTheFileChanged_LeavesIt()
         {
             File.WriteAllText(_path, "edited elsewhere");
