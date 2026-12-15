@@ -86,8 +86,7 @@ namespace Codescene.VSExtension.Core.Tests
             _host.Setup(x => x.NotifyAsync(It.IsAny<ObjectivesNoticeLevel>(), It.IsAny<string>(), It.IsAny<string[]>()))
                 .Callback<ObjectivesNoticeLevel, string, string[]>((level, message, _) => _notices.Add((level, message)))
                 .Returns(() => Task.FromResult(_choice));
-            _client.Setup(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new CliReviewModel { Score = 9.2f });
+            ScoresAre(6.0f, 9.2f);
             AgentAnswers(new FixGoalOutput { FixResult = "target_reached", WholeFileContent = Fixed });
 
             _fixer = new GoalFixRunner(
@@ -198,7 +197,34 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.AreEqual(Body, _document);
             Assert.AreEqual("The Refactoring Agent found no change that improves orders.js towards the goal.", _notices.Single().Message);
             Assert.AreEqual("ai-fix-task-no-suggestion", _events.Last());
-            _client.Verify(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+            _client.Verify(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), Fixed, It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task StaleSnapshotBaseline_IsReplacedByTheScoreOfTheSavedFile()
+        {
+            object? input = null;
+            ScoresAre(8.0f, 7.0f);
+            _runner.Setup(x => x.RunAsync<FixGoalOutput>(AgentSkill.FixGoal, It.IsAny<string>(), It.IsAny<object>(), It.IsAny<Action<string>>(), It.IsAny<CancellationToken>()))
+                .Callback<AgentSkill, string, object, Action<string>, CancellationToken>((skill, dir, value, progress, token) => input = value)
+                .ReturnsAsync(new FixGoalOutput { FixResult = "improved", WholeFileContent = Fixed });
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            Assert.AreEqual(8.0, ((FixGoalInput)input!).Baseline);
+            Assert.AreEqual(Body, _document);
+            Assert.AreEqual("ai-fix-task-no-suggestion", _events.Last());
+        }
+
+        [TestMethod]
+        public async Task UnscorableSavedFile_KeepsTheSnapshotBaseline()
+        {
+            _client.Setup(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), Body, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new CliReviewModel());
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            Assert.AreEqual("The Refactoring Agent changed orders.js. Goal reached: 6.0 → 9.2 (target 9.0).", _notices.Single().Message);
         }
 
         [TestMethod]
@@ -434,6 +460,13 @@ namespace Codescene.VSExtension.Core.Tests
 
             _host.Verify(x => x.ReplaceAndSaveAsync(FullPath, Body, Fixed));
             _host.Verify(x => x.ReplaceAndSaveAsync(FullPath, Fixed, Body));
+        }
+
+        private void ScoresAre(float body, float proposal)
+        {
+            _client.Setup(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+                .Returns<string, string, string, CancellationToken>((repo, path, content, token) =>
+                    Task.FromResult(new CliReviewModel { Score = content == Body ? body : proposal }));
         }
 
         private bool Swap(string expected, string text)

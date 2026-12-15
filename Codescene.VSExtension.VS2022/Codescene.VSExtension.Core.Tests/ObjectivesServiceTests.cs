@@ -230,6 +230,63 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.IsFalse(ObjectivesSnapshot.ContainsGoal(_service.Current, 5));
         }
 
+        [TestMethod]
+        public async Task SignOut_DropsTheSnapshots()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+            var before = _changes;
+
+            _service.SetContext(SignedOut());
+
+            Assert.IsNull(_service.Current);
+            Assert.IsNull(_service.FindSnapshotWithGoal(2));
+            Assert.IsTrue(_changes > before);
+        }
+
+        [TestMethod]
+        public async Task SignOut_IgnoresTheResponsesOfThePreviousSession()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            var stale = _client.Pending!;
+
+            _service.SetContext(SignedOut());
+            stale.TrySetResult(Snapshot(Repo, 9));
+            _client.RaiseObjectivesChanged(Snapshot(Repo, 8));
+
+            Assert.IsNull(_service.FindSnapshotWithGoal(9));
+            Assert.IsNull(_service.FindSnapshotWithGoal(8));
+        }
+
+        [TestMethod]
+        public async Task SignInAgain_RequestsAFreshSnapshot()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+            _service.SetContext(SignedOut());
+
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 3));
+
+            Assert.AreEqual(2, _client.Requests.Count);
+            Assert.IsTrue(ObjectivesSnapshot.ContainsGoal(_service.Current, 3));
+        }
+
+        [TestMethod]
+        public async Task SyncingWhileSignedIn_KeepsTheSnapshot()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            _client.Answer(Snapshot(Repo, 2));
+
+            _service.SetContext(new ObjectivesContext(true, false, Repo, true));
+
+            Assert.IsTrue(ObjectivesSnapshot.ContainsGoal(_service.Current, 2));
+        }
+
         internal static JObject Snapshot(string repo, int goalId)
         {
             return new JObject
@@ -238,6 +295,11 @@ namespace Codescene.VSExtension.Core.Tests
                 ["state"] = "ok",
                 ["objectives"] = new JArray { new JObject { ["kind"] = "goal", ["id"] = goalId } },
             };
+        }
+
+        private static ObjectivesContext SignedOut()
+        {
+            return new ObjectivesContext(true, false, Repo, false);
         }
 
         private static ServerMetadata Capabilities(params string[] capabilities)

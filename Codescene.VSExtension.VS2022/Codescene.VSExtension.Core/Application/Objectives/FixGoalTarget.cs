@@ -23,5 +23,12 @@ namespace Codescene.VSExtension.Core.Application.Objectives
         public bool IsFinding => Finding != null;
 
         public string FullPath => System.IO.Path.GetFullPath(System.IO.Path.Combine(RepoRoot, Path.Replace('/', System.IO.Path.DirectorySeparatorChar)));
+
+        public FixGoalTarget WithBaseline(double baseline)
+        {
+            var copy = (FixGoalTarget)MemberwiseClone();
+            copy.Baseline = baseline;
+            return copy;
+        }
     }
 }

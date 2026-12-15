@@ -257,7 +257,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
 
         private async Task<GoalFixResult> FixScoreAsync(GoalFixRequest request, string body, CancellationToken cancellationToken)
         {
-            var goal = request.Goal;
+            var goal = await WithCurrentBaselineAsync(request.Goal, body, cancellationToken).ConfigureAwait(false);
             _logger.Info($"Agent fix-goal started for task {request.TaskId}");
             var output = await _runner.RunAsync<FixGoalOutput>(AgentSkill.FixGoal, goal.RepoRoot, FixGoalInputFor(goal, request.TaskId), null, cancellationToken).ConfigureAwait(false)
                 ?? throw new AgentFailure(AgentFailureKind.Generic, "The Refactoring Agent produced no output");
@@ -278,6 +278,13 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             }
 
             return result;
+        }
+
+        private async Task<FixGoalTarget> WithCurrentBaselineAsync(FixGoalTarget goal, string body, CancellationToken cancellationToken)
+        {
+            var review = await _client.ReviewContentAsync(goal.RepoRoot, goal.Path, body, cancellationToken).ConfigureAwait(false);
+            var score = GoalFixResult.ScoreOf(review);
+            return score.HasValue ? goal.WithBaseline(score.Value) : goal;
         }
 
         private async Task OfferOpenAndUndoAsync(GoalFixRequest request, string name, string body, string applied, string details)

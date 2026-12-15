@@ -8,10 +8,16 @@ namespace Codescene.VSExtension.Core.Application.Objectives
     public sealed class ObjectivesContext
     {
         public ObjectivesContext(bool active, bool settled, string repoPath)
+            : this(active, settled, repoPath, settled)
+        {
+        }
+
+        public ObjectivesContext(bool active, bool settled, string repoPath, bool signedIn)
         {
             Active = active;
             Settled = settled;
             RepoPath = repoPath;
+            SignedIn = signedIn;
         }
 
         public static ObjectivesContext None { get; } = new ObjectivesContext(false, false, null);
@@ -22,6 +28,8 @@ namespace Codescene.VSExtension.Core.Application.Objectives
 
         public string RepoPath { get; }
 
+        public bool SignedIn { get; }
+
         public static ObjectivesContext From(AuthSnapshot snapshot)
         {
             if (snapshot == null)
@@ -30,7 +38,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             }
 
             var signedIn = AuthStatusFields.State(snapshot.Status) == AuthConstants.States.SIGNEDIN;
-            return new ObjectivesContext(snapshot.Active, signedIn && !snapshot.Syncing, snapshot.Repo?.Path);
+            return new ObjectivesContext(snapshot.Active, signedIn && !snapshot.Syncing, snapshot.Repo?.Path, signedIn);
         }
     }
 }

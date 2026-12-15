@@ -29,7 +29,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
         private bool _workSessionsCapable;
         private bool _hasSettled;
         private bool _reportedLoading;
-        private int _serverEpoch;
+        private int _epoch;
         private bool _started;
 
         [ImportingConstructor]
@@ -125,6 +125,11 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             {
                 var before = CurrentLocked();
                 reload = NeedsLoad(context);
+                if (_context.SignedIn && !context.SignedIn)
+                {
+                    DropSessionLocked();
+                }
+
                 _context = context;
                 _hasSettled = _hasSettled || context.Settled;
                 changed = !JToken.DeepEquals(before, CurrentLocked());
@@ -179,7 +184,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
                 var capabilities = metadata.Capabilities ?? new List<string>();
                 _capable = capabilities.Contains(ObjectivesConstants.Capabilities.OBJECTIVES);
                 _workSessionsCapable = capabilities.Contains(ObjectivesConstants.Capabilities.GOALWORKSESSIONS);
-                _serverEpoch++;
+                _epoch++;
                 _hasSettled = _context.Settled;
                 _snapshots.Clear();
                 changed = !JToken.DeepEquals(before, CurrentLocked());
@@ -200,7 +205,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             bool changed;
             lock (_gate)
             {
-                if (epoch.HasValue && epoch.Value != _serverEpoch)
+                if (!AcceptsLocked(epoch))
                 {
                     return;
                 }
@@ -226,7 +231,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
                     return;
                 }
 
-                epoch = _serverEpoch;
+                epoch = _epoch;
                 key = ObjectivesPaths.Key(repoPath);
                 TrackPendingLocked(key, 1);
             }
@@ -299,6 +304,18 @@ namespace Codescene.VSExtension.Core.Application.Objectives
         private string ServableRepo(bool settled)
         {
             return _context.Active && _capable && settled ? _context.RepoPath : null;
+        }
+
+        private bool AcceptsLocked(int? epoch)
+        {
+            return _context.SignedIn && (!epoch.HasValue || epoch.Value == _epoch);
+        }
+
+        private void DropSessionLocked()
+        {
+            _epoch++;
+            _hasSettled = false;
+            _snapshots.Clear();
         }
 
         private bool NeedsLoad(ObjectivesContext next)
