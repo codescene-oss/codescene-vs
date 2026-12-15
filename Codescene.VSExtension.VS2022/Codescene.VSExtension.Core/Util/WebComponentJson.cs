@@ -2,6 +2,7 @@
 
 using System;
 using Codescene.VSExtension.Core.Application.Auth;
+using Codescene.VSExtension.Core.Application.Objectives;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
@@ -24,40 +25,59 @@ namespace Codescene.VSExtension.Core.Util
 
         public static Func<AuthSnapshot> AuthSnapshotSource { get; set; }
 
+        public static Func<ObjectivesWebviewState> ObjectivesSource { get; set; }
+
         public static string Serialize(object value)
         {
             var authSnapshot = AuthSnapshotSource?.Invoke();
-            return Serialize(value, authSnapshot ?? AuthSnapshot.Inactive);
+            return Serialize(value, authSnapshot ?? AuthSnapshot.Inactive, ObjectivesSource?.Invoke());
         }
 
         public static string Serialize(object value, AuthSnapshot auth)
         {
-            if (auth == null || !auth.Active)
+            return Serialize(value, auth, null);
+        }
+
+        public static string Serialize(object value, AuthSnapshot auth, ObjectivesWebviewState objectives)
+        {
+            var injectAuth = auth != null && auth.Active;
+            var injectObjectives = objectives != null && objectives.HasContent;
+            if (!injectAuth && !injectObjectives)
             {
                 return JsonConvert.SerializeObject(value, Settings);
             }
 
             var json = JObject.FromObject(value, JsonSerializer.CreateDefault(Settings));
-            InjectAuth(json, auth);
+            var payload = PayloadOf(json);
+            if (payload != null)
+            {
+                if (injectAuth)
+                {
+                    AuthWebviewFields.Inject(payload, auth);
+                }
+
+                if (injectObjectives)
+                {
+                    ObjectivesWebviewFields.Inject(payload, objectives);
+                }
+            }
+
             return json.ToString(Formatting.None);
         }
 
-        private static void InjectAuth(JObject json, AuthSnapshot auth)
+        private static JObject PayloadOf(JObject json)
         {
             if (json["view"] != null || json["ideType"] != null)
             {
-                AuthWebviewFields.Inject(json, auth);
-                return;
+                return json;
             }
 
             if (json["messageType"]?.Value<string>() == "update-renderer")
             {
-                var payload = json["payload"] as JObject;
-                if (payload != null)
-                {
-                    AuthWebviewFields.Inject(payload, auth);
-                }
+                return json["payload"] as JObject;
             }
+
+            return null;
         }
     }
 }

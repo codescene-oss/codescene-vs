@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
+using Codescene.VSExtension.Core.Application.Objectives;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Models;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
@@ -17,14 +18,17 @@ namespace Codescene.VSExtension.Core.Application.Mappers
     {
         private readonly IAgentAvailability _availability;
         private readonly ICodeHealthMonitorNotifier _notifier;
+        private readonly FixGoalJobs _fixGoalJobs;
 
         [ImportingConstructor]
         public CodeHealthMonitorMapper(
             IAgentAvailability availability,
-            [Import(AllowDefault = true)] ICodeHealthMonitorNotifier notifier = null)
+            [Import(AllowDefault = true)] ICodeHealthMonitorNotifier notifier = null,
+            [Import(AllowDefault = true)] FixGoalJobs fixGoalJobs = null)
         {
             _availability = availability;
             _notifier = notifier;
+            _fixGoalJobs = fixGoalJobs;
         }
 
         public CodeHealthMonitorComponentData Map(Dictionary<string, DeltaResponseModel> fileDeltas)
@@ -49,7 +53,7 @@ namespace Codescene.VSExtension.Core.Application.Mappers
             {
                 AutoRefactor = _availability.AutoRefactor(),
                 FileDeltaData = files,
-                Jobs = DeltaJobTracker.RunningJobs.ToList(),
+                Jobs = DeltaJobTracker.RunningJobs.Concat(_fixGoalJobs?.Jobs ?? Enumerable.Empty<Job>()).ToList(),
                 AnalysisState = _notifier?.AnalysisState,
                 TotalCount = _notifier?.TotalCount,
                 RemainingCount = _notifier?.RemainingCount ?? 0,

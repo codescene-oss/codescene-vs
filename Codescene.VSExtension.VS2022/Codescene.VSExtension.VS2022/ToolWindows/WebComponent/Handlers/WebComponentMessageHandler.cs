@@ -8,6 +8,7 @@ using Codescene.VSExtension.Core.Application.Refactoring;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Auth;
+using Codescene.VSExtension.Core.Interfaces.Objectives;
 using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.Core.Models;
 using Codescene.VSExtension.Core.Models.WebComponent.Model;
@@ -32,6 +33,8 @@ internal class WebComponentMessageHandler
     private ILogger _logger;
 
     private IAuthMessageRouter _authRouter;
+
+    private IObjectivesMessageRouter _objectivesRouter;
 
     private ShowDocumentationHandler _showDocsHandler;
 
@@ -63,6 +66,12 @@ internal class WebComponentMessageHandler
 
         _authRouter ??= await VS.GetMefServiceAsync<IAuthMessageRouter>();
         if (await _authRouter.TryRouteAsync(msgObject?.MessageType, msgObject?.Payload))
+        {
+            return;
+        }
+
+        _objectivesRouter ??= await VS.GetMefServiceAsync<IObjectivesMessageRouter>();
+        if (await _objectivesRouter.TryRouteAsync(msgObject?.MessageType, msgObject?.Payload))
         {
             return;
         }

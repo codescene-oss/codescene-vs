@@ -12,5 +12,7 @@ namespace Codescene.VSExtension.Core.Models
         public string State { get; set; } // See: WebComponentConstants.StateTypes
 
         public File File { get; set; }
+
+        public int? GoalId { get; set; }
     }
 }

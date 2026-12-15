@@ -72,6 +72,7 @@ namespace Codescene.VSExtension.Core.Consts
             public const string MONITORVISIBILITY = "code-health-monitor-visibility";
 
             public const string AIREFACTOR = "ai-refactor";
+            public const string AIFIXTASK = "ai-fix-task";
             public const string AISTAGEREQUESTED = "requested";
             public const string AISTAGEAGENTINVOKED = "agent-invoked";
             public const string AISTAGESUGGESTIONPRODUCED = "suggestion-produced";
@@ -83,6 +84,7 @@ namespace Codescene.VSExtension.Core.Consts
             public const string AISTAGEDISCARDED = "discarded";
             public const string AISTAGEFAILED = "failed";
             public const string AISTAGECANCELLED = "cancelled";
+            public const string AISTAGEUNDONE = "undone";
 
             public const string REPOSITORYPATHS = "repository-paths";
 

@@ -23,16 +23,22 @@ namespace Codescene.VSExtension.Core.Tests
             "ai-refactor-requested", "ai-refactor-agent-invoked", "ai-refactor-suggestion-produced", "ai-refactor-no-suggestion",
             "ai-refactor-presented", "ai-refactor-diff-shown", "ai-refactor-copied", "ai-refactor-applied",
             "ai-refactor-discarded", "ai-refactor-failed", "ai-refactor-cancelled",
+            "ai-fix-task-requested", "ai-fix-task-agent-invoked", "ai-fix-task-suggestion-produced", "ai-fix-task-no-suggestion",
+            "ai-fix-task-applied", "ai-fix-task-failed", "ai-fix-task-cancelled", "ai-fix-task-undone",
         };
 
-        private static readonly string[] NonEventFields = { "SOURCEIDE", "REPOSITORYPATHS", "AIREFACTOR" };
+        private static readonly string[] FixTaskOnlyStages = { "undone" };
+
+        private static readonly string[] RefactorOnlyStages = { "presented", "diff-shown", "copied", "discarded" };
+
+        private static readonly string[] NonEventFields = { "SOURCEIDE", "REPOSITORYPATHS", "AIREFACTOR", "AIFIXTASK" };
 
         [TestMethod]
         public void TelemetryConstants_ListExactlyTheEventsTheExtensionCanSend()
         {
             var actual = SentEventNames();
 
-            Assert.HasCount(26, actual);
+            Assert.HasCount(34, actual);
             CollectionAssert.AreEquivalent(ExpectedEvents, actual);
         }
 
@@ -54,8 +60,12 @@ namespace Codescene.VSExtension.Core.Tests
         internal static string[] SentEventNames()
         {
             var fields = typeof(Constants.Telemetry).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).ToList();
-            var stages = fields.Where(f => f.Name.StartsWith("AISTAGE", StringComparison.Ordinal))
-                .Select(f => $"{Constants.Telemetry.AIREFACTOR}-{f.GetRawConstantValue()}");
+            var stageNames = fields.Where(f => f.Name.StartsWith("AISTAGE", StringComparison.Ordinal))
+                .Select(f => f.GetRawConstantValue()).OfType<string>().ToList();
+            var stages = stageNames.Where(stage => !FixTaskOnlyStages.Contains(stage))
+                .Select(stage => $"{Constants.Telemetry.AIREFACTOR}-{stage}")
+                .Concat(stageNames.Where(stage => !RefactorOnlyStages.Contains(stage))
+                    .Select(stage => $"{Constants.Telemetry.AIFIXTASK}-{stage}"));
             var events = fields.Where(f => !f.Name.StartsWith("AISTAGE", StringComparison.Ordinal) && !NonEventFields.Contains(f.Name))
                 .Select(f => f.GetRawConstantValue()).OfType<string>();
             return events.Concat(stages).ToArray();
