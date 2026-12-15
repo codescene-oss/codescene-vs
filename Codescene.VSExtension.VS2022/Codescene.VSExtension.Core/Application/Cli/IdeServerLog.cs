@@ -21,6 +21,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
                 { "cs-ide/telemetry-error", argument => LogFields.Format(LogFields.Field("name", (argument as TelemetryErrorParams)?.Name)) },
                 { "cs-ide/check-rules", SummarizeCheckRulesRequest },
                 { "cs-ide/getWatchInventory", SummarizeInventoryRequest },
+                { "cs-ide/objectives", SummarizeObjectivesRequest },
+                { "cs-ide/goalWorkSessionStart", SummarizeGoalWorkSessionStartRequest },
+                { "cs-ide/review", SummarizeReviewRequest },
             };
 
         private static readonly Dictionary<string, Func<object, string>> ResponseSummaries =
@@ -31,6 +34,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
                 { "cs-ide/telemetry-error", result => LogFields.Format(LogFields.Field("accepted", (result as TelemetryErrorResponse)?.Accepted)) },
                 { "cs-ide/check-rules", SummarizeCheckRulesResponse },
                 { "cs-ide/getWatchInventory", SummarizeInventoryResponse },
+                { "cs-ide/objectives", SummarizeObjectivesResponse },
+                { "cs-ide/goalWorkSessionStart", SummarizeGoalWorkSessionStartResponse },
+                { "cs-ide/review", result => ReviewSummary(result as CliReviewModel) },
             };
 
         public static string Sending(int id, string method, string summary)

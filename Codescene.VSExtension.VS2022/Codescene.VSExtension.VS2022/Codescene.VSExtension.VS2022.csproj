@@ -73,6 +73,9 @@
     <Compile Include="Application\Auth\AuthFeatureBinder.cs" />
     <Compile Include="Application\Auth\AuthRepositoryTracker.cs" />
     <Compile Include="Application\Auth\SignInNudgeService.cs" />
+    <Compile Include="Application\Objectives\InfoBarNotice.cs" />
+    <Compile Include="Application\Objectives\ObjectivesFeatureBinder.cs" />
+    <Compile Include="Application\Objectives\VsObjectivesHost.cs" />
     <Compile Include="Application\Auth\VsAuthHost.cs" />
     <Compile Include="Application\Auth\VsAuthSettings.cs" />
     <Compile Include="Application\VsRefactoringHost.cs" />

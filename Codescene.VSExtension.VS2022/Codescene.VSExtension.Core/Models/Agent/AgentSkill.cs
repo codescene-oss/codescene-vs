@@ -18,6 +18,12 @@ namespace Codescene.VSExtension.Core.Models.Agent
             "render-code-fix-input.json",
             "render-code-fix-output.json");
 
+        public static AgentSkill FixGoal { get; } = new AgentSkill(
+            "fix-goal",
+            "fix-goal-reporter",
+            "fix-goal-input.json",
+            "fix-goal-output.json");
+
         public static AgentSkill CheckConnectivity { get; } = new AgentSkill(
             "check-connectivity",
             "render-code-fix-reporter",

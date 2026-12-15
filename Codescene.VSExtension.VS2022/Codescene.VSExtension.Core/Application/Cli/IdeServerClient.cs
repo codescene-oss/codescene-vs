@@ -27,8 +27,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
 {
     [Export(typeof(IIdeServerClient))]
     [Export(typeof(IIdeServerAuthClient))]
+    [Export(typeof(IIdeServerObjectivesClient))]
     [PartCreationPolicy(CreationPolicy.Shared)]
-    public sealed partial class IdeServerClient : IIdeServerClient, IIdeServerAuthClient
+    public sealed partial class IdeServerClient : IIdeServerClient, IIdeServerAuthClient, IIdeServerObjectivesClient
     {
         private static readonly JsonSerializer Serializer = JsonSerializer.CreateDefault();
         private readonly ICliSettingsProvider _cliSettingsProvider;
@@ -608,6 +609,9 @@ namespace Codescene.VSExtension.Core.Application.Cli
 
             [JsonRpcMethod("cs-ide/authStatusChanged", UseSingleObjectParameterDeserialization = true)]
             public void OnAuthStatusChanged(JObject notification) => _client.HandleAuthStatusChanged(notification);
+
+            [JsonRpcMethod("cs-ide/objectivesChanged", UseSingleObjectParameterDeserialization = true)]
+            public void OnObjectivesChanged(JObject notification) => _client.HandleObjectivesChanged(notification);
         }
     }
 }

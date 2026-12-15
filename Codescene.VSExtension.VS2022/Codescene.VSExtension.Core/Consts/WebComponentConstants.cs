@@ -30,6 +30,7 @@ namespace Codescene.VSExtension.Core.Consts
         {
             public const string DELTA = "deltaAnalysis";
             public const string ACE = "autoRefactor";
+            public const string FIXGOAL = "fixGoal";
         }
 
         public class MessageTypes
