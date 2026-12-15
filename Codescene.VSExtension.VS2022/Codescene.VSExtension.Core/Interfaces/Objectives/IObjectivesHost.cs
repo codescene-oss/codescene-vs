@@ -19,7 +19,7 @@ namespace Codescene.VSExtension.Core.Interfaces.Objectives
 
         Task<T> RunWithProgressAsync<T>(string title, Func<CancellationToken, Task<T>> work);
 
-        Task<bool> EnsureSavedAsync(string path);
+        Task<string> ReadSavedTextAsync(string path);
 
         Task<bool> ReplaceAndSaveAsync(string path, string expected, string text);
 

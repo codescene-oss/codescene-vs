@@ -38,7 +38,7 @@ namespace Codescene.VSExtension.Core.Tests
             _availability.SetupGet(x => x.Usable).Returns(true);
             _client.Setup(x => x.GoalWorkSessionStartAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new JObject { ["result"] = "started" });
-            _host.Setup(x => x.EnsureSavedAsync(It.IsAny<string>())).ReturnsAsync(false);
+            _host.Setup(x => x.ReadSavedTextAsync(It.IsAny<string>())).ReturnsAsync((string)null!);
 
             var auth = new Mock<IAuthService>();
             var starter = new Lazy<GoalWorkSessionStarter>(() =>
@@ -75,7 +75,7 @@ namespace Codescene.VSExtension.Core.Tests
         {
             Assert.IsTrue(await _router.TryRouteAsync("fix-goal", JObject.Parse(@"{""goalId"":2,""path"":""src/orders.js""}")));
 
-            _host.Verify(x => x.EnsureSavedAsync(It.Is<string>(p => p.EndsWith("orders.js"))));
+            _host.Verify(x => x.ReadSavedTextAsync(It.Is<string>(p => p.EndsWith("orders.js"))));
         }
 
         [TestMethod]
@@ -85,7 +85,7 @@ namespace Codescene.VSExtension.Core.Tests
 
             Assert.IsTrue(await _router.TryRouteAsync("fix-goal", JObject.Parse(@"{""goalId"":2,""path"":""src/orders.js""}")));
 
-            _host.Verify(x => x.EnsureSavedAsync(It.IsAny<string>()), Times.Never);
+            _host.Verify(x => x.ReadSavedTextAsync(It.IsAny<string>()), Times.Never);
         }
 
         [TestMethod]
@@ -101,7 +101,7 @@ namespace Codescene.VSExtension.Core.Tests
         {
             Assert.IsTrue(await _router.TryRouteAsync("fix-goal", JObject.Parse(@"{""goalId"":2}")));
 
-            _host.Verify(x => x.EnsureSavedAsync(It.IsAny<string>()), Times.Never);
+            _host.Verify(x => x.ReadSavedTextAsync(It.IsAny<string>()), Times.Never);
         }
 
         [TestMethod]
@@ -122,7 +122,7 @@ namespace Codescene.VSExtension.Core.Tests
         {
             Assert.IsTrue(await _router.TryRouteAsync("fix-goal", JObject.Parse(@"{""goalId"":2,""path"":""src/other.js""}")));
 
-            _host.Verify(x => x.EnsureSavedAsync(It.IsAny<string>()), Times.Never);
+            _host.Verify(x => x.ReadSavedTextAsync(It.IsAny<string>()), Times.Never);
         }
     }
 }

@@ -149,6 +149,11 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             _client.ObjectivesChanged -= OnObjectivesChanged;
         }
 
+        private static string PendingKey(int epoch, string repoPath)
+        {
+            return epoch + "|" + ObjectivesPaths.Key(repoPath);
+        }
+
         private static string RepoRoot(JObject snapshot)
         {
             return (string)snapshot?["repo-root"];
@@ -232,7 +237,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
                 }
 
                 epoch = _epoch;
-                key = ObjectivesPaths.Key(repoPath);
+                key = PendingKey(epoch, repoPath);
                 TrackPendingLocked(key, 1);
             }
 
@@ -298,7 +303,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
         private bool LoadingLocked()
         {
             var repoPath = ServableRepo(_hasSettled);
-            return repoPath != null && _pending.ContainsKey(ObjectivesPaths.Key(repoPath));
+            return repoPath != null && _pending.ContainsKey(PendingKey(_epoch, repoPath));
         }
 
         private string ServableRepo(bool settled)

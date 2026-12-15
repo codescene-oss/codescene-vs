@@ -276,6 +276,23 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public async Task Loading_OfThePreviousSession_DoesNotEndTheCurrentOne()
+        {
+            await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+            var stale = _client.Pending!;
+            _service.SetContext(SignedOut());
+            _service.SetContext(new ObjectivesContext(true, true, Repo));
+
+            stale.TrySetResult(Snapshot(Repo, 9));
+            var stillLoading = _service.Loading;
+            _client.Answer(Snapshot(Repo, 3));
+
+            Assert.IsTrue(stillLoading);
+            Assert.IsFalse(_service.Loading);
+        }
+
+        [TestMethod]
         public async Task SyncingWhileSignedIn_KeepsTheSnapshot()
         {
             await StartAsync(ObjectivesConstants.Capabilities.OBJECTIVES);

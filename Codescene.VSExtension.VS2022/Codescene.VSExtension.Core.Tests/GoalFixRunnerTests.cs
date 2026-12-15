@@ -78,7 +78,7 @@ namespace Codescene.VSExtension.Core.Tests
                 })
                 .Returns(Task.CompletedTask);
             _refactoringHost.Setup(x => x.ReadDocumentText(It.IsAny<string>())).Returns(() => _document);
-            _host.Setup(x => x.EnsureSavedAsync(It.IsAny<string>())).ReturnsAsync(true);
+            _host.Setup(x => x.ReadSavedTextAsync(It.IsAny<string>())).ReturnsAsync(() => _document);
             _host.Setup(x => x.RunWithProgressAsync(It.IsAny<string>(), It.IsAny<Func<CancellationToken, Task<GoalFixResult>>>()))
                 .Returns<string, Func<CancellationToken, Task<GoalFixResult>>>((_, work) => work(CancellationToken.None));
             _host.Setup(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
@@ -304,7 +304,7 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public async Task UnsavedFileThatIsNotSaved_IsNotFixed()
         {
-            _host.Setup(x => x.EnsureSavedAsync(It.IsAny<string>())).ReturnsAsync(false);
+            _host.Setup(x => x.ReadSavedTextAsync(It.IsAny<string>())).ReturnsAsync((string)null!);
 
             await _fixer.FixAsync(ScoreGoal, "objectives");
 
@@ -460,6 +460,17 @@ namespace Codescene.VSExtension.Core.Tests
 
             _host.Verify(x => x.ReplaceAndSaveAsync(FullPath, Body, Fixed));
             _host.Verify(x => x.ReplaceAndSaveAsync(FullPath, Fixed, Body));
+        }
+
+        [TestMethod]
+        public async Task UnreadableFile_IsReportedAndNotFixed()
+        {
+            _host.Setup(x => x.ReadSavedTextAsync(It.IsAny<string>())).ThrowsAsync(new InvalidDataException("The file is not in a Unicode encoding, so it was not changed"));
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            Assert.AreEqual((ObjectivesNoticeLevel.Error, "Could not read orders.js: The file is not in a Unicode encoding, so it was not changed"), _notices.Single());
+            Assert.AreEqual(0, _events.Count);
         }
 
         private void ScoresAre(float body, float proposal)

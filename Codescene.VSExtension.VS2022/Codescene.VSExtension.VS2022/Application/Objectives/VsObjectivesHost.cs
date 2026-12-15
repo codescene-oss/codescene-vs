@@ -3,9 +3,9 @@
 using System;
 using System.ComponentModel.Composition;
 using System.IO;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Codescene.VSExtension.Core.Application.Objectives;
 using Codescene.VSExtension.Core.Interfaces.Objectives;
 using Codescene.VSExtension.Core.Interfaces.Refactoring;
 using Community.VisualStudio.Toolkit;
@@ -48,23 +48,22 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
             return await task;
         }
 
-        public async Task<bool> EnsureSavedAsync(string path)
+        public async Task<string> ReadSavedTextAsync(string path)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             var document = await OpenTextDocumentAsync(path);
-            if (document?.IsDirty != true)
+            if (document == null)
             {
-                return true;
+                return SavedFileText.Read(path);
             }
 
-            if (!await _refactoringHost.ConfirmSaveAsync(Path.GetFileName(path)))
+            if (document.IsDirty && !await SaveAfterConfirmingAsync(document, path))
             {
-                return false;
+                return null;
             }
 
-            await _refactoringHost.SaveAsync(path);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            return !document.IsDirty;
+            return document.IsDirty ? null : document.TextBuffer.CurrentSnapshot.GetText();
         }
 
         public async Task<bool> ReplaceAndSaveAsync(string path, string expected, string text)
@@ -73,7 +72,7 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
             var document = await OpenTextDocumentAsync(path);
             if (document == null)
             {
-                return ReplaceOnDisk(path, expected, text);
+                return SavedFileText.Replace(path, expected, text);
             }
 
             if (!ReplaceInBuffer(document.TextBuffer, expected, text))
@@ -128,24 +127,16 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
             return true;
         }
 
-        private static bool ReplaceOnDisk(string path, string expected, string text)
+        private async Task<bool> SaveAfterConfirmingAsync(ITextDocument document, string path)
         {
-            if (File.ReadAllText(path) != expected)
+            if (!await _refactoringHost.ConfirmSaveAsync(Path.GetFileName(path)))
             {
                 return false;
             }
 
-            File.WriteAllText(path, text, EncodingOf(path));
-            return true;
-        }
-
-        private static Encoding EncodingOf(string path)
-        {
-            using (var reader = new StreamReader(path, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true))
-            {
-                reader.Peek();
-                return reader.CurrentEncoding;
-            }
+            await _refactoringHost.SaveAsync(path);
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            return !document.IsDirty;
         }
     }
 }

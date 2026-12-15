@@ -81,14 +81,15 @@ namespace Codescene.VSExtension.Core.Application.Objectives
 
             try
             {
-                if (!await _host.EnsureSavedAsync(fileName).ConfigureAwait(false) || await OfferedProviderKeyAsync().ConfigureAwait(false))
+                var body = await ReadBodyAsync(goal, fileName).ConfigureAwait(false);
+                if (body == null || await OfferedProviderKeyAsync().ConfigureAwait(false))
                 {
                     return;
                 }
 
                 var request = new GoalFixRequest(goal, fileName, source);
                 SendStage(request, Constants.Telemetry.AISTAGEREQUESTED);
-                await RunAsync(request).ConfigureAwait(false);
+                await RunAsync(request, body).ConfigureAwait(false);
             }
             finally
             {
@@ -144,6 +145,20 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             return $"The Refactoring Agent could not fix {name}.{reason}";
         }
 
+        private async Task<string> ReadBodyAsync(FixGoalTarget goal, string fileName)
+        {
+            try
+            {
+                return await _host.ReadSavedTextAsync(fileName).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[fix-goal] Reading {goal.Path} failed", ex);
+                _ = NotifyAsync(ObjectivesNoticeLevel.Error, $"Could not read {Path.GetFileName(fileName)}: {ex.Message}");
+                return null;
+            }
+        }
+
         private async Task<bool> OfferedProviderKeyAsync()
         {
             var storedProviders = _keyStore.GetAll().Keys.ToList();
@@ -158,10 +173,9 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             return true;
         }
 
-        private async Task RunAsync(GoalFixRequest request)
+        private async Task RunAsync(GoalFixRequest request, string body)
         {
             var name = Path.GetFileName(request.FileName);
-            var body = _refactoringHost.ReadDocumentText(request.FileName);
             var result = await AwaitResultAsync(request, name, body).ConfigureAwait(false);
             if (result == null)
             {
