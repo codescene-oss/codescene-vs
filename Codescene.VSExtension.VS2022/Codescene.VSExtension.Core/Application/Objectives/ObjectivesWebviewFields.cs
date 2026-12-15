@@ -10,12 +10,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
     {
         public static void Inject(JObject payload, ObjectivesWebviewState state)
         {
-            if (payload == null || state == null || !state.HasContent)
-            {
-                return;
-            }
-
-            if (payload["view"]?.Value<string>() != WebComponentConstants.ViewTypes.HOME)
+            if (!Applies(payload, state))
             {
                 return;
             }
@@ -36,6 +31,16 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             {
                 payload["objectivesLoading"] = true;
             }
+        }
+
+        private static bool Applies(JObject payload, ObjectivesWebviewState state)
+        {
+            if (payload == null || state?.HasContent != true)
+            {
+                return false;
+            }
+
+            return payload["view"]?.Value<string>() == WebComponentConstants.ViewTypes.HOME;
         }
 
         private static void AddFlag(JObject payload, string flag)
