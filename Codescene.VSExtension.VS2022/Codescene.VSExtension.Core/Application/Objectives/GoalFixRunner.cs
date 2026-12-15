@@ -177,17 +177,35 @@ namespace Codescene.VSExtension.Core.Application.Objectives
                 return;
             }
 
-            if (_refactoringHost.ReadDocumentText(request.FileName) != body)
+            if (!await ApplyAsync(request, name, body, result.Code).ConfigureAwait(false))
             {
-                _ = NotifyAsync(ObjectivesNoticeLevel.Warning, FileChangedWarning);
-                SendStage(request, Constants.Telemetry.AISTAGEFAILED, FileChangedReason);
                 return;
             }
 
-            await _host.ReplaceAndSaveAsync(request.FileName, result.Code).ConfigureAwait(false);
-            var applied = _refactoringHost.ReadDocumentText(request.FileName);
             SendStage(request, Constants.Telemetry.AISTAGEAPPLIED);
-            _ = OfferOpenAndUndoAsync(request, name, body, applied, result.Details);
+            _ = OfferOpenAndUndoAsync(request, name, body, result.Code, result.Details);
+        }
+
+        private async Task<bool> ApplyAsync(GoalFixRequest request, string name, string body, string code)
+        {
+            try
+            {
+                if (await _host.ReplaceAndSaveAsync(request.FileName, body, code).ConfigureAwait(false))
+                {
+                    return true;
+                }
+
+                _ = NotifyAsync(ObjectivesNoticeLevel.Warning, FileChangedWarning);
+                SendStage(request, Constants.Telemetry.AISTAGEFAILED, FileChangedReason);
+            }
+            catch (Exception ex)
+            {
+                _logger.Error($"[fix-goal] Applying goal {request.Goal.GoalId} to {request.Goal.Path} failed", ex);
+                SendStage(request, Constants.Telemetry.AISTAGEFAILED, RefactoringFailureReason.For(ex));
+                _ = NotifyAsync(ObjectivesNoticeLevel.Error, ErrorMessage(name, ex));
+            }
+
+            return false;
         }
 
         private async Task<GoalFixResult> AwaitResultAsync(GoalFixRequest request, string name, string body)
@@ -250,7 +268,7 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             if (code != body)
             {
                 var review = await _client.ReviewContentAsync(goal.RepoRoot, goal.Path, code, cancellationToken).ConfigureAwait(false);
-                reached = review?.Score ?? throw new InvalidOperationException("Could not score the proposed change with CodeScene");
+                reached = GoalFixResult.ScoreOf(review) ?? throw new InvalidOperationException("Could not score the proposed change with CodeScene");
             }
 
             var result = GoalFixResult.ForScore(output, goal, code, reached);
@@ -278,18 +296,18 @@ namespace Codescene.VSExtension.Core.Application.Objectives
                     return;
                 }
 
-                if (_refactoringHost.ReadDocumentText(request.FileName) != applied)
+                if (!await _host.ReplaceAndSaveAsync(request.FileName, applied, body).ConfigureAwait(false))
                 {
                     _ = NotifyAsync(ObjectivesNoticeLevel.Warning, $"{name} changed after the goal fix was applied, so it was not undone.");
                     return;
                 }
 
-                await _host.ReplaceAndSaveAsync(request.FileName, body).ConfigureAwait(false);
                 SendStage(request, Constants.Telemetry.AISTAGEUNDONE);
             }
             catch (Exception ex)
             {
                 _logger.Error("[fix-goal] Open or Undo failed", ex);
+                _ = NotifyAsync(ObjectivesNoticeLevel.Error, $"Could not open or undo the goal fix in {name}. See the CodeScene output for details.");
             }
         }
 

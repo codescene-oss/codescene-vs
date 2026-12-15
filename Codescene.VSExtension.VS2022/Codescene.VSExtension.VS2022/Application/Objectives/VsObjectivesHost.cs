@@ -62,33 +62,74 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
             }
 
             await _refactoringHost.SaveAsync(path);
-            return true;
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            return !_refactoringHost.IsDirty(path);
         }
 
-        public async Task ReplaceAndSaveAsync(string path, string text)
+        public async Task<bool> ReplaceAndSaveAsync(string path, string expected, string text)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             var docView = await VS.Documents.IsOpenAsync(path) ? await VS.Documents.GetDocumentViewAsync(path) : null;
-            if (docView?.TextBuffer is ITextBuffer buffer)
+            if (!(docView?.TextBuffer is ITextBuffer buffer))
             {
-                var snapshot = buffer.CurrentSnapshot;
-                using (var edit = buffer.CreateEdit())
-                {
-                    edit.Replace(new Span(0, snapshot.Length), text);
-                    edit.Apply();
-                }
-
-                await _refactoringHost.SaveAsync(path);
-                return;
+                return ReplaceOnDisk(path, expected, text);
             }
 
-            File.WriteAllText(path, text, EncodingOf(path));
+            if (!ReplaceInBuffer(buffer, expected, text))
+            {
+                return false;
+            }
+
+            await _refactoringHost.SaveAsync(path);
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            if (_refactoringHost.IsDirty(path))
+            {
+                throw new IOException($"Could not save {Path.GetFileName(path)}");
+            }
+
+            return true;
         }
 
         public async Task OpenDocumentAsync(string path)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             await VS.Documents.OpenAsync(path);
+        }
+
+        private static bool ReplaceInBuffer(ITextBuffer buffer, string expected, string text)
+        {
+            ThreadHelper.ThrowIfNotOnUIThread();
+            if (buffer.CurrentSnapshot.GetText() != expected)
+            {
+                return false;
+            }
+
+            using (var edit = buffer.CreateEdit())
+            {
+                if (!edit.Replace(new Span(0, edit.Snapshot.Length), text))
+                {
+                    throw new InvalidOperationException("The editor rejected the goal fix");
+                }
+
+                edit.Apply();
+                if (edit.Canceled)
+                {
+                    throw new InvalidOperationException("The editor cancelled the goal fix");
+                }
+            }
+
+            return true;
+        }
+
+        private static bool ReplaceOnDisk(string path, string expected, string text)
+        {
+            if (File.ReadAllText(path) != expected)
+            {
+                return false;
+            }
+
+            File.WriteAllText(path, text, EncodingOf(path));
+            return true;
         }
 
         private static Encoding EncodingOf(string path)

@@ -134,6 +134,24 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        [DataRow(9.2f, "greater-than-or-equal", 9.2, true)]
+        [DataRow(9.1f, "greater-than", 9.1, false)]
+        [DataRow(9.11f, "greater-than", 9.1, true)]
+        public void ScoreOf_ComparesTheReviewScoreAtItsPrintedPrecision(float score, string op, double target, bool meets)
+        {
+            var reached = GoalFixResult.ScoreOf(new CliReviewModel { Score = score });
+
+            Assert.AreEqual(meets, GoalFixResult.MeetsTarget(reached!.Value, op, target));
+        }
+
+        [TestMethod]
+        public void ScoreOf_WithoutAScore_IsNull()
+        {
+            Assert.IsNull(GoalFixResult.ScoreOf(new CliReviewModel()));
+            Assert.IsNull(GoalFixResult.ScoreOf(null!));
+        }
+
+        [TestMethod]
         public void FixGoalOutput_ReadsTheAgentFile()
         {
             var json = new JObject

@@ -21,7 +21,7 @@ namespace Codescene.VSExtension.Core.Interfaces.Objectives
 
         Task<bool> EnsureSavedAsync(string path);
 
-        Task ReplaceAndSaveAsync(string path, string text);
+        Task<bool> ReplaceAndSaveAsync(string path, string expected, string text);
 
         Task OpenDocumentAsync(string path);
     }

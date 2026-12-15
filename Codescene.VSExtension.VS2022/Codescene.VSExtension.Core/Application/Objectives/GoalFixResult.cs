@@ -43,6 +43,12 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             return false;
         }
 
+        public static double? ScoreOf(CliReviewModel review)
+        {
+            var score = review?.Score;
+            return score.HasValue ? (double?)(double)(decimal)score.Value : null;
+        }
+
         public static string FormatScore(double score)
         {
             var rounded = Math.Round(score * 100, MidpointRounding.AwayFromZero) / 100;

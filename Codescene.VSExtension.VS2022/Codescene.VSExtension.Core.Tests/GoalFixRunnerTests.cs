@@ -81,9 +81,8 @@ namespace Codescene.VSExtension.Core.Tests
             _host.Setup(x => x.EnsureSavedAsync(It.IsAny<string>())).ReturnsAsync(true);
             _host.Setup(x => x.RunWithProgressAsync(It.IsAny<string>(), It.IsAny<Func<CancellationToken, Task<GoalFixResult>>>()))
                 .Returns<string, Func<CancellationToken, Task<GoalFixResult>>>((_, work) => work(CancellationToken.None));
-            _host.Setup(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>()))
-                .Callback<string, string>((_, text) => _document = text)
-                .Returns(Task.CompletedTask);
+            _host.Setup(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .Returns<string, string, string>((_, expected, text) => Task.FromResult(Swap(expected, text)));
             _host.Setup(x => x.NotifyAsync(It.IsAny<ObjectivesNoticeLevel>(), It.IsAny<string>(), It.IsAny<string[]>()))
                 .Callback<ObjectivesNoticeLevel, string, string[]>((level, message, _) => _notices.Add((level, message)))
                 .Returns(() => Task.FromResult(_choice));
@@ -164,18 +163,17 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public async Task Undo_AfterTheFileChanged_LeavesItAlone()
         {
-            _choice = GoalFixRunner.UndoAction;
-            _host.Setup(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>()))
-                .Callback<string, string>((_, text) => _document = text + "// edited")
-                .Returns(Task.CompletedTask);
-            _refactoringHost.SetupSequence(x => x.ReadDocumentText(It.IsAny<string>()))
-                .Returns(Body)
-                .Returns(Body)
-                .Returns(Fixed)
-                .Returns(Fixed + "more");
+            _host.Setup(x => x.NotifyAsync(It.IsAny<ObjectivesNoticeLevel>(), It.IsAny<string>(), It.IsAny<string[]>()))
+                .Callback<ObjectivesNoticeLevel, string, string[]>((level, message, _) =>
+                {
+                    _notices.Add((level, message));
+                    _document += level == ObjectivesNoticeLevel.Info ? "// edited" : string.Empty;
+                })
+                .ReturnsAsync(GoalFixRunner.UndoAction);
 
             await _fixer.FixAsync(ScoreGoal, "objectives");
 
+            Assert.AreEqual(Fixed + "// edited", _document);
             Assert.AreEqual("orders.js changed after the goal fix was applied, so it was not undone.", _notices.Last().Message);
             CollectionAssert.DoesNotContain(_events, "ai-fix-task-undone");
         }
@@ -206,16 +204,13 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public async Task FileChangedWhileTheAgentRan_IsNotOverwritten()
         {
-            _refactoringHost.SetupSequence(x => x.ReadDocumentText(It.IsAny<string>()))
-                .Returns(Body)
-                .Returns(Body + "// typed");
+            AgentAnswersWhileTheUserTypes();
 
             await _fixer.FixAsync(ScoreGoal, "objectives");
 
-            _host.Verify(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            Assert.AreEqual(Body + "// typed", _document);
             Assert.AreEqual(GoalFixRunner.FileChangedWarning, _notices.Single().Message);
-            Assert.AreEqual("ai-fix-task-failed", _events.Last());
-            Assert.AreEqual(GoalFixRunner.FileChangedReason, _eventData.Last()["reason"]);
+            Assert.AreEqual(("ai-fix-task-failed", (object)GoalFixRunner.FileChangedReason), (_events.Last(), _eventData.Last()["reason"]));
         }
 
         [TestMethod]
@@ -382,9 +377,7 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public async Task FailingNotification_IsLogged()
         {
-            _refactoringHost.SetupSequence(x => x.ReadDocumentText(It.IsAny<string>()))
-                .Returns(Body)
-                .Returns(Body + "// typed");
+            AgentAnswersWhileTheUserTypes();
             _host.Setup(x => x.NotifyAsync(It.IsAny<ObjectivesNoticeLevel>(), It.IsAny<string>(), It.IsAny<string[]>()))
                 .ThrowsAsync(new InvalidOperationException("no shell"));
 
@@ -403,6 +396,62 @@ namespace Codescene.VSExtension.Core.Tests
 
             Assert.AreEqual(Fixed, _document);
             _logger.Verify(x => x.Debug(It.Is<string>(m => m.Contains("ai-fix-task-requested") && m.Contains("offline"))));
+        }
+
+        [TestMethod]
+        public async Task FailingApply_ReportsTheFailureAndOffersNoUndo()
+        {
+            _host.Setup(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .ThrowsAsync(new IOException("Could not save orders.js"));
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            Assert.AreEqual("ai-fix-task-failed", _events.Last());
+            CollectionAssert.DoesNotContain(_events, "ai-fix-task-applied");
+            Assert.AreEqual(ObjectivesNoticeLevel.Error, _notices.Single().Level);
+        }
+
+        [TestMethod]
+        public async Task FailingUndo_TellsTheUser()
+        {
+            _choice = GoalFixRunner.UndoAction;
+            _host.SetupSequence(x => x.ReplaceAndSaveAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
+                .ReturnsAsync(true)
+                .ThrowsAsync(new IOException("Could not save orders.js"));
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            Assert.AreEqual((ObjectivesNoticeLevel.Error, "Could not open or undo the goal fix in orders.js. See the CodeScene output for details."), _notices.Last());
+            CollectionAssert.DoesNotContain(_events, "ai-fix-task-undone");
+        }
+
+        [TestMethod]
+        public async Task Undo_ComparesAgainstTheAppliedCode()
+        {
+            _choice = GoalFixRunner.UndoAction;
+
+            await _fixer.FixAsync(ScoreGoal, "objectives");
+
+            _host.Verify(x => x.ReplaceAndSaveAsync(FullPath, Body, Fixed));
+            _host.Verify(x => x.ReplaceAndSaveAsync(FullPath, Fixed, Body));
+        }
+
+        private bool Swap(string expected, string text)
+        {
+            if (_document != expected)
+            {
+                return false;
+            }
+
+            _document = text;
+            return true;
+        }
+
+        private void AgentAnswersWhileTheUserTypes()
+        {
+            _runner.Setup(x => x.RunAsync<FixGoalOutput>(It.IsAny<AgentSkill>(), It.IsAny<string>(), It.IsAny<object>(), It.IsAny<Action<string>>(), It.IsAny<CancellationToken>()))
+                .Callback(() => _document = Body + "// typed")
+                .ReturnsAsync(new FixGoalOutput { FixResult = "target_reached", WholeFileContent = Fixed });
         }
 
         private void AgentAnswers(FixGoalOutput output)

@@ -20,6 +20,7 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
         private readonly IAuthService _auth;
         private readonly IAsyncTaskScheduler _scheduler;
         private readonly ILogger _logger;
+        private readonly object _contextGate = new object();
 
         [ImportingConstructor]
         public ObjectivesFeatureBinder(
@@ -39,7 +40,7 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
             _service.Changed += OnChanged;
             fixGoalJobs.Changed += OnChanged;
             _auth.SnapshotChanged += OnAuthSnapshotChanged;
-            _service.SetContext(ObjectivesContext.From(_auth.Current));
+            ApplyAuthContext();
 
             _scheduler.Schedule(async ct =>
             {
@@ -56,7 +57,15 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
 
         private void OnAuthSnapshotChanged(object sender, AuthSnapshot snapshot)
         {
-            _service.SetContext(ObjectivesContext.From(snapshot));
+            ApplyAuthContext();
+        }
+
+        private void ApplyAuthContext()
+        {
+            lock (_contextGate)
+            {
+                _service.SetContext(ObjectivesContext.From(_auth.Current));
+            }
         }
 
         private void OnChanged(object sender, EventArgs e)
