@@ -217,14 +217,16 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public async Task UnscorableSavedFile_KeepsTheSnapshotBaseline()
+        public async Task UnscorableSavedFile_StopsTheFixBeforeTheAgentRuns()
         {
             _client.Setup(x => x.ReviewContentAsync(It.IsAny<string>(), It.IsAny<string>(), Body, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new CliReviewModel());
 
             await _fixer.FixAsync(ScoreGoal, "objectives");
 
-            Assert.AreEqual("The Refactoring Agent changed orders.js. Goal reached: 6.0 → 9.2 (target 9.0).", _notices.Single().Message);
+            Assert.AreEqual(Body, _document);
+            Assert.AreEqual("ai-fix-task-failed", _events.Last());
+            _runner.Verify(x => x.RunAsync<FixGoalOutput>(It.IsAny<AgentSkill>(), It.IsAny<string>(), It.IsAny<object>(), It.IsAny<Action<string>>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         [TestMethod]

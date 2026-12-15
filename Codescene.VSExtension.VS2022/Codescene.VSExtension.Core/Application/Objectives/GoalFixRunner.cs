@@ -297,8 +297,8 @@ namespace Codescene.VSExtension.Core.Application.Objectives
         private async Task<FixGoalTarget> WithCurrentBaselineAsync(FixGoalTarget goal, string body, CancellationToken cancellationToken)
         {
             var review = await _client.ReviewContentAsync(goal.RepoRoot, goal.Path, body, cancellationToken).ConfigureAwait(false);
-            var score = GoalFixResult.ScoreOf(review);
-            return score.HasValue ? goal.WithBaseline(score.Value) : goal;
+            var score = GoalFixResult.ScoreOf(review) ?? throw new InvalidOperationException("Could not score the current file with CodeScene");
+            return goal.WithBaseline(score);
         }
 
         private async Task OfferOpenAndUndoAsync(GoalFixRequest request, string name, string body, string applied, string details)
