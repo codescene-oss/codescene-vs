@@ -45,10 +45,7 @@ function Get-AssetSteps {
     if (Test-Stale 'cs-ide.zip' @($CliSettings)) {
         $steps += New-Step @{ Name = 'download-cs-ide'; Command = "$Pwsh .github/cli.ps1 && copy /b cs-ide.zip +,, > nul"; TimeoutMinutes = 5 }
     }
-    if (Test-Stale 'cs-agent.zip' @($CliSettings)) {
-        $steps += New-Step @{ Name = 'download-cs-agent'; Command = "$Pwsh .github/cs-agent.ps1 && copy /b cs-agent.zip +,, > nul"; TimeoutMinutes = 5 }
-    }
-    if ($steps -or (Test-Stale '.copy-assets' @('cs-cwf.zip', 'cs-ide.zip', 'cs-agent.zip'))) {
+    if ($steps -or (Test-Stale '.copy-assets' @('cs-cwf.zip', 'cs-ide.zip'))) {
         $steps += New-Step @{ Name = 'copy-assets'; Command = "$Pwsh .github/copy-assets.ps1 && type nul > .copy-assets"; TimeoutMinutes = 2 }
     }
     $steps

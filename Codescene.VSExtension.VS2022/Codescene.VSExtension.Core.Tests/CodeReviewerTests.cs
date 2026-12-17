@@ -6,7 +6,6 @@ using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
 using Codescene.VSExtension.Core.Models;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.Cli.Review;
 using Codescene.VSExtension.Core.Models.Cli.Rpc;
 using Moq;
@@ -252,7 +251,6 @@ namespace Codescene.VSExtension.Core.Tests
                 var result = await reviewer.ReviewWithDeltaAsync(path, "changed");
                 Assert.AreSame(review, result.review);
                 Assert.AreSame(delta, result.delta);
-                Assert.IsNull(result.delta.FunctionLevelFindings[0].RefactorableFn);
             }
             finally
             {

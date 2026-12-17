@@ -1,6 +1,8 @@
 // Copyright (c) CodeScene. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using Codescene.VSExtension.Core.Application.AiPrompt;
 using Codescene.VSExtension.Core.Application.Auth;
 using Codescene.VSExtension.Core.Application.Objectives;
 using Newtonsoft.Json;
@@ -27,10 +29,12 @@ namespace Codescene.VSExtension.Core.Util
 
         public static Func<ObjectivesWebviewState> ObjectivesSource { get; set; }
 
+        public static Func<bool> AiPromptSource { get; set; }
+
         public static string Serialize(object value)
         {
             var authSnapshot = AuthSnapshotSource?.Invoke();
-            return Serialize(value, authSnapshot ?? AuthSnapshot.Inactive, ObjectivesSource?.Invoke());
+            return Serialize(value, authSnapshot ?? AuthSnapshot.Inactive, ObjectivesSource?.Invoke(), AiPromptSource?.Invoke() == true);
         }
 
         public static string Serialize(object value, AuthSnapshot auth)
@@ -38,11 +42,10 @@ namespace Codescene.VSExtension.Core.Util
             return Serialize(value, auth, null);
         }
 
-        public static string Serialize(object value, AuthSnapshot auth, ObjectivesWebviewState objectives)
+        public static string Serialize(object value, AuthSnapshot auth, ObjectivesWebviewState objectives, bool aiPrompt = false)
         {
-            var injectAuth = auth != null && auth.Active;
-            var injectObjectives = objectives != null && objectives.HasContent;
-            if (!injectAuth && !injectObjectives)
+            var injections = Injections(auth, objectives, aiPrompt);
+            if (injections.Count == 0)
             {
                 return JsonConvert.SerializeObject(value, Settings);
             }
@@ -51,18 +54,31 @@ namespace Codescene.VSExtension.Core.Util
             var payload = PayloadOf(json);
             if (payload != null)
             {
-                if (injectAuth)
-                {
-                    AuthWebviewFields.Inject(payload, auth);
-                }
-
-                if (injectObjectives)
-                {
-                    ObjectivesWebviewFields.Inject(payload, objectives);
-                }
+                injections.ForEach(inject => inject(payload));
             }
 
             return json.ToString(Formatting.None);
+        }
+
+        private static List<Action<JObject>> Injections(AuthSnapshot auth, ObjectivesWebviewState objectives, bool aiPrompt)
+        {
+            var injections = new List<Action<JObject>>();
+            if (auth?.Active == true)
+            {
+                injections.Add(payload => AuthWebviewFields.Inject(payload, auth));
+            }
+
+            if (objectives?.HasContent == true)
+            {
+                injections.Add(payload => ObjectivesWebviewFields.Inject(payload, objectives));
+            }
+
+            if (aiPrompt)
+            {
+                injections.Add(AiPromptWebviewFields.Inject);
+            }
+
+            return injections;
         }
 
         private static JObject PayloadOf(JObject json)

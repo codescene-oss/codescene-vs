@@ -7,7 +7,6 @@ using Codescene.VSExtension.Core.Models.Cli.Delta;
 using Codescene.VSExtension.Core.Models.Cli.Review;
 using Codescene.VSExtension.Core.Models.Cli.Rpc;
 using Codescene.VSExtension.Core.Models.WebComponent.Data;
-using Moq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
@@ -265,10 +264,7 @@ namespace Codescene.VSExtension.Core.Tests
 
         private static JToken MappedDeltaEntity(DeltaResponseModel model)
         {
-            var availability = new Mock<IAgentAvailability>();
-            availability.Setup(x => x.Enabled).Returns(true);
-            availability.Setup(x => x.AutoRefactor()).Returns(new AutoRefactorConfig { Activated = true, Visible = true, Disabled = false });
-            var mapper = new CodeHealthMonitorMapper(availability.Object);
+            var mapper = new CodeHealthMonitorMapper();
 
             var data = mapper.Map(new Dictionary<string, DeltaResponseModel> { { "src/fake.js", model } });
 

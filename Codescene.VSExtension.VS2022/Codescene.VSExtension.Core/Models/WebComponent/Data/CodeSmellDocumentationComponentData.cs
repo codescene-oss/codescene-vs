@@ -6,8 +6,6 @@ namespace Codescene.VSExtension.Core.Models.WebComponent.Data
     {
         public string DocType { get; set; }
 
-        public AutoRefactorConfig AutoRefactor { get; set; }
-
         public FileDataModel FileData { get; set; }
     }
 }

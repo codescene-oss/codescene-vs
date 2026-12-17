@@ -2,29 +2,21 @@
 
 using Codescene.VSExtension.Core.Application.Mappers;
 using Codescene.VSExtension.Core.Enums;
-using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Models.Cli;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.WebComponent.Data;
-using Moq;
 
 namespace Codescene.VSExtension.Core.Tests
 {
     [TestClass]
     public class CodeHealthMonitorMapperTests
     {
-        private Mock<IAgentAvailability> _mockAvailability;
         private CodeHealthMonitorMapper _mapper;
 
         [TestInitialize]
         public void Setup()
         {
-            _mockAvailability = new Mock<IAgentAvailability>();
-            _mockAvailability.Setup(x => x.Enabled).Returns(true);
-            _mockAvailability.Setup(x => x.AutoRefactor())
-                .Returns(new AutoRefactorConfig { Activated = true, Visible = true, Disabled = false });
-            _mapper = new CodeHealthMonitorMapper(_mockAvailability.Object);
+            _mapper = new CodeHealthMonitorMapper();
         }
 
         [TestMethod]
@@ -138,103 +130,6 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public void Map_RefactorableFn_MappedCorrectly()
-        {
-            var refactorableFn = new FnToRefactorModel
-            {
-                Name = "RefactorMe",
-                Body = "function body",
-                FileType = "cs",
-                Range = new CliRangeModel { StartLine = 10, EndLine = 20, StartColumn = 1, EndColumn = 50 },
-                RefactoringTargets = new[] { new RefactoringTargetModel { Category = "Complex", Line = 15 } },
-            };
-            var result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFunctionFindings(new[] { CreateFunctionFinding(refactorableFn: refactorableFn) })));
-
-            var mappedRefactorableFn = result.FileDeltaData[0].Delta.FunctionLevelFindings[0].RefactorableFn;
-            Assert.IsNotNull(mappedRefactorableFn);
-            Assert.AreEqual("RefactorMe", mappedRefactorableFn.Name);
-            Assert.AreEqual("function body", mappedRefactorableFn.Body);
-        }
-
-        [TestMethod]
-        public void Map_NullRefactorableFn_MappedAsNull()
-        {
-            var result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFunctionFindings(new[] { CreateFunctionFinding(refactorableFn: null) })));
-            Assert.IsNull(result.FileDeltaData[0].Delta.FunctionLevelFindings[0].RefactorableFn);
-        }
-
-        [TestMethod]
-        public void AutoRefactor_FromAvailability()
-        {
-            var expectedConfig = new AutoRefactorConfig { Activated = false, Visible = true, Disabled = true };
-            _mockAvailability.Setup(x => x.AutoRefactor()).Returns(expectedConfig);
-
-            var result = _mapper.Map(new Dictionary<string, DeltaResponseModel>());
-
-            Assert.AreEqual(expectedConfig.Activated, result.AutoRefactor.Activated);
-            Assert.AreEqual(expectedConfig.Visible, result.AutoRefactor.Visible);
-            Assert.AreEqual(expectedConfig.Disabled, result.AutoRefactor.Disabled);
-        }
-
-        [TestMethod]
-        public void Disabled_OmitsRefactorableFn()
-        {
-            _mockAvailability.Setup(x => x.Enabled).Returns(false);
-
-            var refactorableFn = new FnToRefactorModel
-            {
-                Name = "RefactorMe",
-                Body = "function body",
-                FileType = "cs",
-            };
-            var result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFunctionFindings(new[] { CreateFunctionFinding(refactorableFn: refactorableFn) })));
-
-            Assert.IsNull(result.FileDeltaData[0].Delta.FunctionLevelFindings[0].RefactorableFn);
-        }
-
-        [TestMethod]
-        public void RefactorableFn_MapsFileAndFunctionType()
-        {
-            _mockAvailability.Setup(x => x.Enabled).Returns(true);
-
-            var refactorableFn = new FnToRefactorModel
-            {
-                Name = "RefactorMe",
-                Body = "function body",
-                FileType = "cs",
-                FunctionType = "method",
-                Range = new CliRangeModel { StartLine = 10, EndLine = 20, StartColumn = 1, EndColumn = 50 },
-                RefactoringTargets = new[] { new RefactoringTargetModel { Category = "Complex", Line = 15 } },
-            };
-            var result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFunctionFindings(new[] { CreateFunctionFinding(refactorableFn: refactorableFn) })));
-
-            var mappedRefactorableFn = result.FileDeltaData[0].Delta.FunctionLevelFindings[0].RefactorableFn;
-            Assert.IsNotNull(mappedRefactorableFn);
-            Assert.AreEqual("cs", mappedRefactorableFn.FileType);
-            Assert.AreEqual("method", mappedRefactorableFn.FunctionType);
-        }
-
-        [TestMethod]
-        public void EnableToggle_RefreshesButtonsWithCachedFunctions()
-        {
-            _mockAvailability.Setup(x => x.Enabled).Returns(false);
-
-            var refactorableFn = new FnToRefactorModel
-            {
-                Name = "RefactorMe",
-                Body = "function body",
-                FileType = "cs",
-            };
-            var result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFunctionFindings(new[] { CreateFunctionFinding(refactorableFn: refactorableFn) })));
-            Assert.IsNull(result.FileDeltaData[0].Delta.FunctionLevelFindings[0].RefactorableFn);
-
-            _mockAvailability.Setup(x => x.Enabled).Returns(true);
-
-            result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFunctionFindings(new[] { CreateFunctionFinding(refactorableFn: refactorableFn) })));
-            Assert.IsNotNull(result.FileDeltaData[0].Delta.FunctionLevelFindings[0].RefactorableFn);
-        }
-
-        [TestMethod]
         public void Map_ChangeDetailLine_MappedCorrectly()
         {
             var result = _mapper.Map(CreateSingleFileDelta("test.cs", CreateDeltaResponseWithFileFindings(new[] { CreateChangeDetail(line: 42) })));
@@ -264,7 +159,7 @@ namespace Codescene.VSExtension.Core.Tests
         private static ChangeDetailModel CreateChangeDetail(string category = "Complex Method", string description = "Complexity increased", int? line = 10) =>
             new ChangeDetailModel { Category = category, Description = description, Line = line, ChangeType = ChangeType.Degraded };
 
-        private static FunctionFindingModel CreateFunctionFinding(string functionName = "TestFunction", CliRangeModel? range = null, FnToRefactorModel? refactorableFn = null) =>
+        private static FunctionFindingModel CreateFunctionFinding(string functionName = "TestFunction", CliRangeModel? range = null) =>
             new FunctionFindingModel
             {
                 Function = new FunctionInfoModel
@@ -273,7 +168,6 @@ namespace Codescene.VSExtension.Core.Tests
                     Range = range ?? new CliRangeModel { StartLine = 10, EndLine = 20, StartColumn = 1, EndColumn = 50 },
                 },
                 ChangeDetails = new[] { CreateChangeDetail() },
-                RefactorableFn = refactorableFn,
             };
 
         private Dictionary<string, DeltaResponseModel> CreateSingleFileDelta(string fileName, DeltaResponseModel delta) =>

@@ -27,7 +27,6 @@ namespace Codescene.VSExtension.VS2022.Application.Adapters
         private readonly ICodeHealthMonitorNotifier _notifier;
         private readonly IAsyncTaskScheduler _scheduler;
         private readonly CodeSceneMarginSettingsManager _marginSettings;
-        private readonly RefactorableFunctionEnricher _enricher;
 
         [ImportingConstructor]
         public VisualStudioReviewPipelinePresentation(
@@ -35,15 +34,13 @@ namespace Codescene.VSExtension.VS2022.Application.Adapters
             IErrorListWindowHandler errorListWindowHandler,
             ICodeHealthMonitorNotifier notifier,
             IAsyncTaskScheduler scheduler,
-            CodeSceneMarginSettingsManager marginSettings,
-            RefactorableFunctionEnricher enricher)
+            CodeSceneMarginSettingsManager marginSettings)
         {
             _mapper = mapper;
             _errorListWindowHandler = errorListWindowHandler;
             _notifier = notifier;
             _scheduler = scheduler;
             _marginSettings = marginSettings;
-            _enricher = enricher;
         }
 
         public void ReviewStarted(ReviewDocument document)
@@ -95,20 +92,6 @@ namespace Codescene.VSExtension.VS2022.Application.Adapters
             {
                 return;
             }
-
-            var content = delta.Content;
-            if (string.IsNullOrEmpty(content))
-            {
-                try
-                {
-                    content = File.ReadAllText(delta.Document.FilePath);
-                }
-                catch
-                {
-                }
-            }
-
-            _enricher.Enrich(delta.Result, delta.Document.FilePath, content);
 
             new DeltaCacheService().SetPresentationDelta(delta.Document.FilePath, delta.Result);
             _notifier.RequestViewUpdate();

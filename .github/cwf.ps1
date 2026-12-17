@@ -113,8 +113,11 @@ function Test-CwfPresent($Version) {
 
 function Get-CwfToken($Version) {
     $token = $env:CODESCENE_IDE_DOCS_AND_WEBVIEW_TOKEN
+    if ([string]::IsNullOrWhiteSpace($token) -and (Get-Command gh -ErrorAction SilentlyContinue)) {
+        $token = (gh auth token 2>$null | Out-String).Trim()
+    }
     if ([string]::IsNullOrWhiteSpace($token)) {
-        Exit-WithError "CODESCENE_IDE_DOCS_AND_WEBVIEW_TOKEN is not set. It is required to download cs-webview v$Version."
+        Exit-WithError "CODESCENE_IDE_DOCS_AND_WEBVIEW_TOKEN is not set and no GitHub CLI login was found (gh auth token). One of them is required to download cs-webview v$Version."
     }
     return $token
 }

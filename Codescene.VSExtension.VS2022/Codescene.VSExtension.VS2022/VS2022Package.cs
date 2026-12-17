@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Codescene.VSExtension.Core.Interfaces;
-using Codescene.VSExtension.Core.Interfaces.Agent;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Telemetry;
 using Codescene.VSExtension.Core.Util;
@@ -35,7 +34,6 @@ namespace Codescene.VSExtension.VS2022;
 
 [ProvideOptionPage(typeof(OptionsProvider.GeneralOptions), "Codescene", "General", 0, 0, true, SupportsProfiles = true)]
 
-[ProvideToolWindow(typeof(AceToolWindow.Pane), Style = VsDockStyle.Linked, Window = WindowGuids.SolutionExplorer, Transient = true)]
 [ProvideToolWindow(typeof(CodeSmellDocumentationWindow.Pane), Style = VsDockStyle.Linked, Window = WindowGuids.SolutionExplorer, Transient = true)]
 [ProvideToolWindow(typeof(CodeSceneToolWindow.Pane), Style = VsDockStyle.Tabbed, Window = WindowGuids.SolutionExplorer)]
 public sealed class VS2022Package : ToolkitPackage
@@ -45,7 +43,7 @@ public sealed class VS2022Package : ToolkitPackage
     private SolutionEventsHandler _solutionEventsHandler;
     private IAsyncTaskScheduler _scheduler;
     private IIdeServerClient _ideServerClient;
-    private AgentAvailabilityBinder _agentAvailabilityBinder;
+    private AiPromptAvailabilityBinder _aiPromptAvailabilityBinder;
 
     public static VS2022Package Instance { get; private set; }
 
@@ -89,17 +87,13 @@ public sealed class VS2022Package : ToolkitPackage
             // Subscribe on active document change event
             await SubscribeOnActiveWindowChangeAsync();
 
-            // Hide Windows
-            await HideOpenedWindowsAsync();
-
             // Solution events handler
             await InitializeSolutionEventsHandlerAsync();
 
             // File-based cache storage for CLI
             await InitializeCacheStorageServiceAsync();
 
-            // Initialize agent availability binder
-            await InitializeAgentAvailabilityBinderAsync();
+            await InitializeAiPromptAvailabilityBinderAsync();
 
             _scheduler = await VS.GetMefServiceAsync<IAsyncTaskScheduler>();
 
@@ -128,13 +122,7 @@ public sealed class VS2022Package : ToolkitPackage
             _solutionEventsHandler?.Dispose();
             (_scheduler as IDisposable)?.Dispose();
             _ideServerClient?.Dispose();
-            _agentAvailabilityBinder?.Unsubscribe();
-
-            var agentProcessTracker = JoinableTaskFactory.Run(() => VS.GetMefServiceAsync<IAgentProcessTracker>());
-            agentProcessTracker?.KillAll();
-
-            var orchestrator = JoinableTaskFactory.Run(() => VS.GetMefServiceAsync<Core.Interfaces.Refactoring.IRefactoringOrchestrator>());
-            orchestrator?.Cancel();
+            _aiPromptAvailabilityBinder?.Unsubscribe();
         }
 
         base.Dispose(disposing);
@@ -146,9 +134,9 @@ public sealed class VS2022Package : ToolkitPackage
         await cacheManager.InitializeAsync();
     }
 
-    private async Task InitializeAgentAvailabilityBinderAsync()
+    private async Task InitializeAiPromptAvailabilityBinderAsync()
     {
-        _agentAvailabilityBinder = await GetServiceAsync<AgentAvailabilityBinder>();
+        _aiPromptAvailabilityBinder = await GetServiceAsync<AiPromptAvailabilityBinder>();
     }
 
     private void EndTelemetrySession()
@@ -224,11 +212,6 @@ public sealed class VS2022Package : ToolkitPackage
     {
         _solutionEventsHandler = new SolutionEventsHandler();
         await _solutionEventsHandler.InitializeAsync(this);
-    }
-
-    private async Task HideOpenedWindowsAsync()
-    {
-        await AceToolWindow.HideAsync();
     }
 
     private async Task<T> GetServiceAsync<T>()

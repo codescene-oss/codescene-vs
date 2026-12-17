@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
 using System.Linq;
-using Codescene.VSExtension.Core.Application.Objectives;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Models;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
@@ -16,19 +15,12 @@ namespace Codescene.VSExtension.Core.Application.Mappers
     [PartCreationPolicy(CreationPolicy.Shared)]
     public class CodeHealthMonitorMapper
     {
-        private readonly IAgentAvailability _availability;
         private readonly ICodeHealthMonitorNotifier _notifier;
-        private readonly FixGoalJobs _fixGoalJobs;
 
         [ImportingConstructor]
-        public CodeHealthMonitorMapper(
-            IAgentAvailability availability,
-            [Import(AllowDefault = true)] ICodeHealthMonitorNotifier notifier = null,
-            [Import(AllowDefault = true)] FixGoalJobs fixGoalJobs = null)
+        public CodeHealthMonitorMapper([Import(AllowDefault = true)] ICodeHealthMonitorNotifier notifier = null)
         {
-            _availability = availability;
             _notifier = notifier;
-            _fixGoalJobs = fixGoalJobs;
         }
 
         public CodeHealthMonitorComponentData Map(Dictionary<string, DeltaResponseModel> fileDeltas)
@@ -51,9 +43,8 @@ namespace Codescene.VSExtension.Core.Application.Mappers
 
             return new CodeHealthMonitorComponentData
             {
-                AutoRefactor = _availability.AutoRefactor(),
                 FileDeltaData = files,
-                Jobs = DeltaJobTracker.RunningJobs.Concat(_fixGoalJobs?.Jobs ?? Enumerable.Empty<Job>()).ToList(),
+                Jobs = DeltaJobTracker.RunningJobs.ToList(),
                 AnalysisState = _notifier?.AnalysisState,
                 TotalCount = _notifier?.TotalCount,
                 RemainingCount = _notifier?.RemainingCount ?? 0,
@@ -83,29 +74,10 @@ namespace Codescene.VSExtension.Core.Application.Mappers
                         : null,
                 };
 
-                var refactorableFn = item.RefactorableFn != null && _availability.Enabled
-                    ? new FunctionToRefactor
-                    {
-                        Name = item.RefactorableFn.Name,
-                        Body = item.RefactorableFn.Body,
-                        Range = item.RefactorableFn.Range != null
-                            ? new CodeRangeModel(
-                                item.RefactorableFn.Range.StartLine,
-                                item.RefactorableFn.Range.EndLine,
-                                item.RefactorableFn.Range.StartColumn,
-                                item.RefactorableFn.Range.EndColumn)
-                            : null,
-                        FileType = item.RefactorableFn.FileType,
-                        FunctionType = item.RefactorableFn.FunctionType,
-                        RefactoringTargets = item.RefactorableFn.RefactoringTargets?.ToList(),
-                    }
-                    : null;
-
                 result.Add(new FunctionFinding
                 {
                     Function = function,
                     ChangeDetails = ToChangeDetails(item.ChangeDetails),
-                    RefactorableFn = refactorableFn,
                 });
             }
 

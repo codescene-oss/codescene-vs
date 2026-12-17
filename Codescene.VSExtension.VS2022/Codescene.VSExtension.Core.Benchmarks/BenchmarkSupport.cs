@@ -4,8 +4,6 @@ using Codescene.VSExtension.Core.Application.Cli;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
-using AutoRefactorConfig = Codescene.VSExtension.Core.Models.WebComponent.Data.AutoRefactorConfig;
 
 namespace Codescene.VSExtension.Core.Benchmarks;
 
@@ -164,19 +162,7 @@ internal sealed class FixedSettingsProvider : ISettingsProvider
 
     public bool EnableTelemetry => true;
 
-    public bool EnableRefactoringAgent => true;
+    public string AiPromptPersonalInstructions => string.Empty;
 
-    public string AgentModel => "anthropic/claude-sonnet-5-5";
-
-    public string AgentModelOverride => string.Empty;
-
-    public string BedrockProfile => string.Empty;
-
-    public string BedrockRegion => string.Empty;
-
-    public string AnthropicApiKey => string.Empty;
-
-    public string OpenAIApiKey => string.Empty;
-
-    public string GoogleApiKey => string.Empty;
+    public string AiPromptSendToChat => "auto";
 }

@@ -1,7 +1,6 @@
 // Copyright (c) CodeScene. All rights reserved.
 
 using System.Reflection;
-using System.Text.RegularExpressions;
 using Codescene.VSExtension.Core.Application.Cli;
 
 namespace Codescene.VSExtension.Core.Tests
@@ -9,8 +8,8 @@ namespace Codescene.VSExtension.Core.Tests
     [TestClass]
     public class CliSettingsProviderTests
     {
-        private readonly string expectedVersion = "1fd9bc93efe790179072cc422ba0bbded59f62a4";
-        private readonly string expectedCliBinarySha256 = "a3366f0ce043d3cdafaf741f594cc799fa534cfaa17d707f67c36ab941d9726e";
+        private readonly string expectedVersion = "280f908ba5e7fa57cec056c389338292562607c3";
+        private readonly string expectedCliBinarySha256 = "5b5e48381c44624d127737a5aa2ac8d246274a64d9860d21fb5d019e646a2b47";
 
         [TestMethod]
         public void RequiredDevToolVersion_ShouldReturnExpectedValue()
@@ -107,41 +106,6 @@ namespace Codescene.VSExtension.Core.Tests
 
             // ASSERT: Check if the computed full path is correct
             Assert.AreEqual(expectedFullPath, actualFullPath, "CliFileFullPath should return the correct full path to the CLI file.");
-        }
-
-        [TestMethod]
-        public void RequiredAgentVersion_IsSemver()
-        {
-            var provider = new CliSettingsProvider();
-            var version = provider.RequiredAgentVersion;
-
-            var semverPattern = @"^\d+\.\d+\.\d+$";
-            Assert.IsTrue(Regex.IsMatch(version, semverPattern), $"RequiredAgentVersion '{version}' should match semantic versioning format (MAJOR.MINOR.PATCH).");
-        }
-
-        [TestMethod]
-        public void RequiredAgentBinarySha256_Is64LowercaseHex()
-        {
-            var provider = new CliSettingsProvider();
-            var sha = provider.RequiredAgentBinarySha256;
-
-            Assert.AreEqual(64, sha.Length, "RequiredAgentBinarySha256 should be exactly 64 characters long.");
-            var hexPattern = @"^[0-9a-f]{64}$";
-            Assert.IsTrue(Regex.IsMatch(sha, hexPattern), $"RequiredAgentBinarySha256 '{sha}' should consist of 64 lowercase hexadecimal characters.");
-        }
-
-        [TestMethod]
-        public void AgentFileFullPath_IsNextToCliBinary()
-        {
-            var provider = new CliSettingsProvider();
-
-            var cliDirectory = Path.GetDirectoryName(provider.CliFileFullPath);
-            var agentDirectory = Path.GetDirectoryName(provider.AgentFileFullPath);
-
-            Assert.AreEqual(cliDirectory, agentDirectory, "AgentFileFullPath should be in the same directory as CliFileFullPath.");
-
-            var expectedAgentPath = Path.Combine(cliDirectory, provider.AgentFileName);
-            Assert.AreEqual(expectedAgentPath, provider.AgentFileFullPath, "AgentFileFullPath should combine the CLI directory with the agent file name.");
         }
     }
 }

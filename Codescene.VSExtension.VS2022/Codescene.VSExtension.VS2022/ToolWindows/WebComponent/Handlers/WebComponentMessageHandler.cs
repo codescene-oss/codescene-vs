@@ -4,9 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
-using Codescene.VSExtension.Core.Application.Refactoring;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
+using Codescene.VSExtension.Core.Interfaces.AiPrompt;
 using Codescene.VSExtension.Core.Interfaces.Auth;
 using Codescene.VSExtension.Core.Interfaces.Objectives;
 using Codescene.VSExtension.Core.Interfaces.Telemetry;
@@ -36,6 +36,8 @@ internal class WebComponentMessageHandler
 
     private IObjectivesMessageRouter _objectivesRouter;
 
+    private IAiPromptMessageRouter _aiPromptRouter;
+
     private ShowDocumentationHandler _showDocsHandler;
 
     public WebComponentMessageHandler(WebComponentUserControl control)
@@ -64,19 +66,35 @@ internal class WebComponentMessageHandler
 
         _logger.Debug($"Received message from webview: '{msgObject?.MessageType}'.");
 
-        _authRouter ??= await VS.GetMefServiceAsync<IAuthMessageRouter>();
-        if (await _authRouter.TryRouteAsync(msgObject?.MessageType, msgObject?.Payload))
-        {
-            return;
-        }
-
-        _objectivesRouter ??= await VS.GetMefServiceAsync<IObjectivesMessageRouter>();
-        if (await _objectivesRouter.TryRouteAsync(msgObject?.MessageType, msgObject?.Payload))
+        if (await TryRouteToFeatureAsync(msgObject?.MessageType, msgObject?.Payload))
         {
             return;
         }
 
         await ProcessMessageAsync(msgObject, _logger);
+    }
+
+    private async Task<bool> TryRouteToFeatureAsync(string messageType, JToken payload)
+    {
+        _authRouter ??= await VS.GetMefServiceAsync<IAuthMessageRouter>();
+        _objectivesRouter ??= await VS.GetMefServiceAsync<IObjectivesMessageRouter>();
+        _aiPromptRouter ??= await VS.GetMefServiceAsync<IAiPromptMessageRouter>();
+
+        var routes = new Func<Task<bool>>[]
+        {
+            () => _authRouter.TryRouteAsync(messageType, payload),
+            () => _objectivesRouter.TryRouteAsync(messageType, payload),
+            () => _aiPromptRouter.TryRouteAsync(messageType, payload),
+        };
+        foreach (var route in routes)
+        {
+            if (await route())
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private async Task ProcessMessageAsync(MessageObj<JToken> msgObject, ILogger logger)
@@ -97,26 +115,6 @@ internal class WebComponentMessageHandler
                     await HandleInitAsync(msgObject, logger);
                     break;
 
-                case MessageTypes.COPYCODE:
-                    await HandleCopyCodeAsync(msgObject, logger);
-                    break;
-
-                case MessageTypes.SHOWDIFF:
-                    await HandleShowDiffAsync();
-                    break;
-
-                case MessageTypes.APPLY:
-                    await HandleApplyAsync(msgObject);
-                    break;
-
-                case MessageTypes.REJECT:
-                    await HandleRejectAsync();
-                    break;
-
-                case MessageTypes.RETRY:
-                    await HandleRetryRefactoringAsync(msgObject, logger);
-                    break;
-
                 case MessageTypes.GOTOFUNCTIONLOCATION:
                     await HandleGotoFunctionLocationAsync(msgObject, logger);
                     break;
@@ -125,21 +123,10 @@ internal class WebComponentMessageHandler
                     await HandleOpenDocsForFunctionAsync(msgObject);
                     break;
 
-                case MessageTypes.CANCEL:
-                    await HandleCancelAsync();
-                    break;
-
-                case MessageTypes.CLOSE:
-                    await HandleCloseAsync();
-                    break;
-
                 case MessageTypes.OPENSETTINGS:
                     await HandleOpenSettingsAsync();
                     break;
 
-                case MessageTypes.REQUESTANDPRESENTREFACTORING:
-                    await HandleRequestAndPresentRefactoringAsync(msgObject, logger);
-                    break;
                 case MessageTypes.SHOWLOGOUTPUT:
                     await HandleOpenLogOutputAsync();
                     break;
@@ -173,90 +160,6 @@ internal class WebComponentMessageHandler
         }
     }
 
-    private async Task HandleCopyCodeAsync(MessageObj<JToken> msgObject, ILogger logger)
-    {
-        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-
-        var payload = msgObject.Payload.ToObject<CopyCodePayload>();
-        ReportAceAction(Constants.Telemetry.AISTAGECOPIED);
-
-        if (payload.Code == null)
-        {
-            logger.Warn("Cannot copy refactored code as it is undefined.");
-            return;
-        }
-
-        logger.Info($"Copied refactored code from function '{payload.Fn.Name}'.", true);
-        Clipboard.SetText(TextUtils.NormalizeLineEndings(payload.Code));
-    }
-
-    private async Task HandleShowDiffAsync()
-    {
-        ReportAceAction(Constants.Telemetry.AISTAGEDIFFSHOWN);
-
-        var diffHandler = await VS.GetMefServiceAsync<ShowDiffHandler>();
-        await diffHandler.ShowDiffWindowAsync();
-    }
-
-    private async Task HandleApplyAsync(MessageObj<JToken> msgObject)
-    {
-        var payload = msgObject.Payload.ToObject<ApplyPayload>();
-        ReportAceAction(Constants.Telemetry.AISTAGEAPPLIED);
-
-        var applier = await VS.GetMefServiceAsync<RefactoringChangesApplier>();
-        await applier.ApplyAsync(payload);
-
-        if (_control.CloseRequested is not null)
-        {
-            await _control.CloseRequested();
-        }
-
-        // Refresh the view after applying changes, because of the bug with two methods with the same name, needs to be revalidated.
-        await CodeSceneToolWindow.UpdateViewAsync();
-    }
-
-    private async Task HandleRetryRefactoringAsync(MessageObj<JToken> msgObject, ILogger logger)
-    {
-        var payload = msgObject.Payload.ToObject<RetryPayload>();
-
-        logger.Info($"Triggered retry refactoring for '{payload.FnToRefactor.Name}'.");
-
-        var onClickRefactoringHandler = await VS.GetMefServiceAsync<OnClickRefactoringHandler>();
-        await onClickRefactoringHandler.HandleAsync(
-            payload.FilePath,
-            payload.FnToRefactor,
-            AceConstants.AceEntryPoint.RETRY);
-    }
-
-    private async Task HandleRejectAsync()
-    {
-        ReportAceAction(Constants.Telemetry.AISTAGEDISCARDED);
-
-        if (_control.CloseRequested is not null)
-        {
-            await _control.CloseRequested();
-        }
-    }
-
-    private void ReportAceAction(string stage)
-    {
-        var orchestrator = ThreadHelper.JoinableTaskFactory.Run(async () =>
-            await VS.GetMefServiceAsync<Core.Interfaces.Refactoring.IRefactoringOrchestrator>());
-
-        orchestrator?.ReportUserAction(stage);
-    }
-
-    private async Task HandleCancelAsync()
-    {
-        var orchestrator = await VS.GetMefServiceAsync<Core.Interfaces.Refactoring.IRefactoringOrchestrator>();
-        orchestrator?.Cancel();
-
-        if (_control.CloseRequested is not null)
-        {
-            await _control.CloseRequested();
-        }
-    }
-
     private async Task HandleGotoFunctionLocationAsync(MessageObj<JToken> msgObject, ILogger logger)
     {
         var payload = msgObject.Payload.ToObject<GotoFunctionLocationPayload>();
@@ -274,44 +177,13 @@ internal class WebComponentMessageHandler
         _logger.Debug($"Opening '{payload.DocType}'...");
         _showDocsHandler ??= await VS.GetMefServiceAsync<ShowDocumentationHandler>();
 
-        var cache = new Core.Application.Cache.Review.DeltaCacheService();
-        var allDeltas = cache.GetAll();
-        var delta = allDeltas.ContainsKey(payload.FileName) ? allDeltas[payload.FileName] : null;
-        var fn = Core.Application.CachedFindingLookup.FindByFunctionName(delta, payload.Fn?.Name);
-
         await _showDocsHandler.HandleAsync(
         new ShowDocumentationModel(
             payload.FileName,
             payload.DocType,
             payload.Fn?.Name,
             payload.Fn?.Range),
-        fn,
         DocsEntryPoint.CodeHealthDetails);
-    }
-
-    private async Task HandleRequestAndPresentRefactoringAsync(MessageObj<JToken> msgObject, ILogger logger)
-    {
-        var payload = msgObject.Payload.ToObject<RequestAndPresentRefactoringPayload>();
-        var onClickRefactoringHandler = await VS.GetMefServiceAsync<OnClickRefactoringHandler>();
-
-        logger.Debug($"Requesting refactoring for function '{payload.Fn.Name}' in file '{payload.FileName}' from '{payload.Source}' view.");
-
-        if (payload.FnToRefactor == null)
-        {
-            logger.Warn("Function to refactor not found. Cannot proceed with refactoring.");
-            return;
-        }
-
-        if (payload.Source == ViewTypes.DOCS && _control.CloseRequested is not null)
-        {
-            await _control.CloseRequested();
-        }
-
-        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        await onClickRefactoringHandler.HandleAsync(
-            payload.FileName,
-            payload.FnToRefactor,
-            AceConstants.AceEntryPoint.CODEVISION);
     }
 
     private async Task HandleUnmatchedMessageAsync(MessageObj<JToken> msgObject, ILogger logger)
@@ -344,15 +216,6 @@ internal class WebComponentMessageHandler
         var general = General.Instance;
         general.EnableAutomaticAnalysis = enabled;
         await general.SaveAsync();
-    }
-
-    // Currently, we only receive this message from the refactoring view if the content is marked as 'stale'.
-    private async Task HandleCloseAsync()
-    {
-        if (_control.CloseRequested is not null)
-        {
-            await _control.CloseRequested();
-        }
     }
 
     private async Task HandleOpenLogOutputAsync()

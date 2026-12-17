@@ -8,8 +8,6 @@ namespace Codescene.VSExtension.Core.Models.WebComponent.Data
     {
         public bool ShowOnboarding { get; set; } = false;
 
-        public AutoRefactorConfig AutoRefactor { get; set; }
-
         public List<FileDeltaData> FileDeltaData { get; set; }
 
         public List<Job> Jobs { get; set; }
