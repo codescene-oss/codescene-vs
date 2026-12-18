@@ -1,7 +1,6 @@
 param(
     [Parameter(Mandatory, Position = 0)][string]$Task,
-    [string]$Test = $env:TEST,
-    [string]$BenchArgs = $env:BENCH_ARGS
+    [string]$Test = $env:TEST
 )
 
 Set-StrictMode -Version Latest
@@ -114,15 +113,6 @@ function Get-MineCheckSteps {
     )
 }
 
-function Get-BenchmarkSteps {
-    $project = 'Codescene.VSExtension.VS2022/Codescene.VSExtension.Core.Benchmarks/Codescene.VSExtension.Core.Benchmarks.csproj'
-    $assets = @(Get-AssetSteps | Where-Object { $_.Name -eq 'download-cs-ide' })
-    @(Get-RestoreStep) + $assets + @(
-        (New-Step @{ Name = 'benchmark-build'; Command = "dotnet.exe build $project -c Release"; TimeoutMinutes = 10; ExcerptFrom = ': error ' }),
-        (New-Step @{ Name = 'benchmark'; Command = "dotnet.exe run --project $project -c Release -- $BenchArgs"; TimeoutMinutes = 60; SummaryPattern = '^\s*\|' })
-    )
-}
-
 function Get-TaskSteps([string]$Name) {
     switch ($Name) {
         'build' { return Get-BuildSteps }
@@ -145,7 +135,6 @@ function Get-TaskSteps([string]$Name) {
         'quit-vs' { return Get-QuitVsStep }
         'clean' { return New-Step @{ Name = 'clean-exp'; Command = "$Pwsh .github/clean-exp.ps1"; TimeoutMinutes = 2 } }
         'updatecwf' { return New-Step @{ Name = 'updatecwf'; Command = "$Pwsh .github/cwf.ps1 -Local"; TimeoutMinutes = 20 } }
-        'benchmark' { return Get-BenchmarkSteps }
         default { throw "Unknown task '$Name'" }
     }
 }

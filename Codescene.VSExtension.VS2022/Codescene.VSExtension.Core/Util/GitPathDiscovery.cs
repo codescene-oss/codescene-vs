@@ -96,33 +96,26 @@ namespace Codescene.VSExtension.Core.Util
             {
                 using (var repo = new Repository(repoPath))
                 {
-                    var workingDirectory = repo.Info.WorkingDirectory;
-                    if (string.IsNullOrEmpty(workingDirectory))
-                    {
-                        gitRootPath = workingDirectory;
-                    }
-                    else
-                    {
-                        var root = Path.GetPathRoot(workingDirectory);
-                        var normalizedWorking = workingDirectory.TrimEnd(Path.DirectorySeparatorChar);
-                        var normalizedRoot = root?.TrimEnd(Path.DirectorySeparatorChar) ?? string.Empty;
-                        gitRootPath = string.Equals(normalizedWorking, normalizedRoot, StringComparison.OrdinalIgnoreCase)
-                            ? workingDirectory
-                            : workingDirectory.TrimEnd(Path.DirectorySeparatorChar);
-                    }
+                    gitRootPath = GitRootOf(repo.Info.WorkingDirectory);
                 }
             }
 
             return (workspacePath, gitRootPath);
         }
 
-        public static FileSystemWatcher CreateWatcher(string path)
+        private static string GitRootOf(string workingDirectory)
         {
-            return new FileSystemWatcher(path)
+            if (string.IsNullOrEmpty(workingDirectory))
             {
-                IncludeSubdirectories = true,
-                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.CreationTime,
-            };
+                return workingDirectory;
+            }
+
+            var root = Path.GetPathRoot(workingDirectory);
+            var normalizedWorking = workingDirectory.TrimEnd(Path.DirectorySeparatorChar);
+            var normalizedRoot = root?.TrimEnd(Path.DirectorySeparatorChar) ?? string.Empty;
+            return string.Equals(normalizedWorking, normalizedRoot, StringComparison.OrdinalIgnoreCase)
+                ? workingDirectory
+                : normalizedWorking;
         }
 
         private static IEnumerable<string> ChildDirectories(string directory)

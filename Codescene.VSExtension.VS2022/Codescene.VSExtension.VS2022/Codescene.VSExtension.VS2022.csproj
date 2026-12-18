@@ -144,7 +144,6 @@
     <Compile Include="Tagger\ReviewResultTaggerTooltipModel.cs" />
     <Compile Include="Util\DocumentNavigator.cs" />
     <Compile Include="Util\ExtensionMetadataProvider.cs" />
-    <Compile Include="Util\IndentationUtil.cs" />
     <Compile Include="Util\WorkspacePathResolver.cs" />
     <Compile Include="Util\StyleHelper.cs" />
     <Compile Include="VS2022Package.cs" />

@@ -91,18 +91,6 @@ namespace Codescene.VSExtension.Core.Util
             return false;
         }
 
-        public static string ConvertToAbsolutePath(string relativePath, string basePath)
-        {
-            try
-            {
-                return Path.GetFullPath(Path.Combine(basePath, relativePath));
-            }
-            catch
-            {
-                return Path.Combine(basePath, relativePath);
-            }
-        }
-
         private static string GetNormalizedRoot(string root)
         {
             return Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);

@@ -11,27 +11,6 @@ namespace Codescene.VSExtension.Core.Tests
     public class CliModelSerializationTests
     {
         [TestMethod]
-        public void PositionModel_Deserialize_WithAllFields()
-        {
-            var json = @"{ ""line"": 10, ""character"": 5 }";
-
-            var result = DeserializeJson<PositionModel>(json);
-
-            Assert.AreEqual(10, result.Line);
-            Assert.AreEqual(5, result.Character);
-        }
-
-        [TestMethod]
-        public void PositionModel_Serialize_UsesCorrectPropertyNames()
-        {
-            var model = new PositionModel { Line = 42, Character = 15 };
-
-            var json = JsonConvert.SerializeObject(model);
-
-            AssertJsonContainsProperties(json, "line", "character");
-        }
-
-        [TestMethod]
         public void CliCodeHealthRulesErrorModel_Deserialize_WithAllFields()
         {
             var json = @"{ ""description"": ""Invalid rule configuration"", ""remedy"": ""Check the rule syntax"" }";
@@ -50,91 +29,6 @@ namespace Codescene.VSExtension.Core.Tests
             var json = JsonConvert.SerializeObject(model);
 
             AssertJsonContainsProperties(json, "description", "remedy");
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_WithEventName_SetsEventNameAndReturnsSelf()
-        {
-            var telemetryEvent = new TelemetryEvent();
-
-            var result = telemetryEvent.WithEventName("test-event");
-
-            Assert.AreSame(telemetryEvent, result);
-            Assert.AreEqual("test-event", telemetryEvent.EventName);
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_WithUserId_SetsUserIdAndReturnsSelf()
-        {
-            var telemetryEvent = new TelemetryEvent();
-
-            var result = telemetryEvent.WithUserId("user-123");
-
-            Assert.AreSame(telemetryEvent, result);
-            Assert.AreEqual("user-123", telemetryEvent.UserId);
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_WithEditorType_SetsEditorTypeAndReturnsSelf()
-        {
-            var telemetryEvent = new TelemetryEvent();
-
-            var result = telemetryEvent.WithEditorType("vs2022");
-
-            Assert.AreSame(telemetryEvent, result);
-            Assert.AreEqual("vs2022", telemetryEvent.EditorType);
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_WithExtensionVersion_SetsExtensionVersionAndReturnsSelf()
-        {
-            var telemetryEvent = new TelemetryEvent();
-
-            var result = telemetryEvent.WithExtensionVersion("1.2.3");
-
-            Assert.AreSame(telemetryEvent, result);
-            Assert.AreEqual("1.2.3", telemetryEvent.ExtensionVersion);
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_WithEditorVersion_SetsEditorVersionAndReturnsSelf()
-        {
-            var telemetryEvent = new TelemetryEvent();
-
-            var result = telemetryEvent.WithEditorVersion("18.1.1");
-
-            Assert.AreSame(telemetryEvent, result);
-            Assert.AreEqual("18.1.1", telemetryEvent.EditorVersion);
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_WithInternal_SetsInternalAndReturnsSelf()
-        {
-            var telemetryEvent = new TelemetryEvent();
-
-            var result = telemetryEvent.WithInternal(true);
-
-            Assert.AreSame(telemetryEvent, result);
-            Assert.IsTrue(telemetryEvent.Internal);
-        }
-
-        [TestMethod]
-        public void TelemetryEvent_FluentChaining_SetsAllProperties()
-        {
-            var telemetryEvent = new TelemetryEvent()
-                .WithEventName("code-review")
-                .WithUserId("user-456")
-                .WithEditorType("vs2022")
-                .WithEditorVersion("18.1.1")
-                .WithExtensionVersion("2.0.0")
-                .WithInternal(false);
-
-            Assert.AreEqual("code-review", telemetryEvent.EventName);
-            Assert.AreEqual("user-456", telemetryEvent.UserId);
-            Assert.AreEqual("vs2022", telemetryEvent.EditorType);
-            Assert.AreEqual("18.1.1", telemetryEvent.EditorVersion);
-            Assert.AreEqual("2.0.0", telemetryEvent.ExtensionVersion);
-            Assert.IsFalse(telemetryEvent.Internal);
         }
 
         [TestMethod]

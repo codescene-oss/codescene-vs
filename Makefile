@@ -6,12 +6,11 @@ SHELL := cmd.exe
 DEV := pwsh.exe -NoProfile -ExecutionPolicy Bypass -File .github/dev.ps1
 
 TASKS := build test test1 test-mine coverage-mine iter format format-all format-check class-size-mine \
-         no-regions-mine delta install-cli restore copy-assets quit-vs clean updatecwf benchmark
+         no-regions-mine delta install-cli restore copy-assets quit-vs clean updatecwf
 
 .PHONY: $(TASKS) pr-size tag-test-release
 
 # make test1 TEST=IdeServerClientTests
-# make benchmark BENCH_ARGS="--filter *Foo*"
 $(TASKS):
 	@$(DEV) $@
 

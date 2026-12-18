@@ -8,7 +8,6 @@ namespace Codescene.VSExtension.Core.Consts
     {
         public class Timeout
         {
-            public static readonly TimeSpan DEFAULTCLITIMEOUT = TimeSpan.FromMilliseconds(60000); // 60s
             public static readonly TimeSpan TELEMETRYTIMEOUT = TimeSpan.FromMilliseconds(5000); // 5s
             public static readonly TimeSpan SERVERSTARTUPTIMEOUT = TimeSpan.FromMilliseconds(30000);
         }
@@ -17,7 +16,6 @@ namespace Codescene.VSExtension.Core.Consts
         {
             public const string CODESCENE = "CodeScene";
 
-            public const string REVIEW = "review";
             public const string DELTA = "delta";
 
             public const string BRAINCLASS = "Brain Class";
@@ -50,10 +48,6 @@ namespace Codescene.VSExtension.Core.Consts
             public const string STRINGHEAVYFUNCTIONARGUMENTS = "String Heavy Function Arguments";
             public const string CODEHEALTHMONITOR = "Code Health Monitor";
             public const string GENERALCODEHEALTH = "General Code Health";
-            public const string ACCEPTTERMS = "Accept";
-            public const string DECLINETERMS = "Decline";
-            public const string VIEWTERMS = "View Terms & Policies";
-            public const string TERMSINFO = "By using this extension you agree to CodeScene's Terms and Privacy Policy";
             public const string SETTINGSCOLLECTION = "CodeSceneExtension";
         }
 
