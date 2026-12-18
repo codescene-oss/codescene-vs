@@ -41,8 +41,9 @@ namespace Codescene.VSExtension.Core.Tests
             var payload = HomePayload(new ObjectivesWebviewState(snapshot, true, false));
 
             CollectionAssert.IsSubsetOf(
-                new[] { ObjectivesConstants.FeatureFlags.OBJECTIVES, ObjectivesConstants.FeatureFlags.GOALFIX, ObjectivesConstants.FeatureFlags.GOALWORKSESSIONS },
+                new[] { ObjectivesConstants.FeatureFlags.OBJECTIVES, ObjectivesConstants.FeatureFlags.GOALWORKSESSIONS },
                 payload["featureFlags"].Values<string>().ToArray());
+            CollectionAssert.DoesNotContain(payload["featureFlags"].Values<string>().ToArray(), "ide-goal-fix");
             Assert.IsTrue(JToken.DeepEquals(Parse(snapshot.ToString()), payload["objectives"]));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "objectives"));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "objectives.objectives[0]"));

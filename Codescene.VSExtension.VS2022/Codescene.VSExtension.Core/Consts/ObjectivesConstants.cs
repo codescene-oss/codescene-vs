@@ -13,7 +13,6 @@ namespace Codescene.VSExtension.Core.Consts
         public static class FeatureFlags
         {
             public const string OBJECTIVES = "ide-objectives";
-            public const string GOALFIX = "ide-goal-fix";
             public const string GOALWORKSESSIONS = "goal-work-sessions";
         }
 
