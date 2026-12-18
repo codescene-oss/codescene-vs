@@ -26,19 +26,19 @@ namespace Codescene.VSExtension.VS2022.Handlers
             _logger = logger;
             _scheduler = scheduler;
 
-            WebComponentJson.AiPromptSource = () => _availability.Authenticated;
-            General.AuthTokenChanged += OnAuthTokenChanged;
+            WebComponentJson.AiPromptSource = () => _availability.Enabled;
+            General.SettingsSaved += OnSettingsSaved;
             _availability.Changed += OnAvailabilityChanged;
         }
 
         public void Unsubscribe()
         {
-            General.AuthTokenChanged -= OnAuthTokenChanged;
+            General.SettingsSaved -= OnSettingsSaved;
             _availability.Changed -= OnAvailabilityChanged;
             WebComponentJson.AiPromptSource = null;
         }
 
-        private void OnAuthTokenChanged(object sender, EventArgs e)
+        private void OnSettingsSaved(object sender, EventArgs e)
         {
             _availability.NotifySettingsChanged();
         }

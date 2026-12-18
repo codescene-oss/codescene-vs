@@ -104,6 +104,11 @@ public class General : BaseOptionModel<General>
     public bool EnableAutomaticAnalysis { get; set; } = true;
 
     [Category("AI Prompt")]
+    [DisplayName("Enabled")]
+    [Description("Show the Send to chat and Copy prompt to clipboard buttons. They need you to be signed in to CodeScene.")]
+    public bool AiPromptEnabled { get; set; } = true;
+
+    [Category("AI Prompt")]
     [DisplayName("Personal Instructions")]
     [Description("Your own instructions, added to every prompt from Send to chat and Copy prompt to clipboard. For instructions the whole team should share, commit a .codescene/ai-prompt.md file to the repository instead; it is added before these.")]
     [Editor(typeof(MultilineStringEditor), typeof(UITypeEditor))]

@@ -95,6 +95,8 @@ public sealed class TestSettingsProvider : ISettingsProvider
 
     public bool EnableTelemetry => true;
 
+    public bool AiPromptEnabled => true;
+
     public string AiPromptPersonalInstructions => string.Empty;
 
     public string AiPromptSendToChat => "auto";

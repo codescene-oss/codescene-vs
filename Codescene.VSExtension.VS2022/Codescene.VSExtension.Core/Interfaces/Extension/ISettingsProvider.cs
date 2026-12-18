@@ -14,6 +14,8 @@ namespace Codescene.VSExtension.Core.Interfaces.Extension
 
         bool EnableTelemetry { get; }
 
+        bool AiPromptEnabled { get; }
+
         string AiPromptPersonalInstructions { get; }
 
         string AiPromptSendToChat { get; }
