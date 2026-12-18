@@ -85,7 +85,6 @@ public class SolutionEventsHandler : IVsSolutionEvents, IVsSolutionEvents7, IDis
             _codeHealthMonitorNotifier?.Clear();
 
             _scheduler.Schedule(ct => CodeSceneToolWindow.UpdateViewAsync());
-            _scheduler.Schedule(ct => AceToolWindow.CloseAsync());
             _scheduler.Schedule(ct => CodeSmellDocumentationWindow.HideAsync());
 
             _scheduler.Schedule(async ct =>

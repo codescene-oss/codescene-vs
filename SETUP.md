@@ -3,7 +3,7 @@
 - [Getting started](#getting-started)
 - [Test releases](#test-releases)
 - [Webview Framework (CWF) management](#webview-framework-cwf-management)
-- [Feature Flags](#feature-flags)
+- [CS IDE contract bundle](#cs-ide-contract-bundle)
 - [License](#license)
 
 ## Getting started
@@ -12,7 +12,7 @@ All build, test and lint commands are `make` targets (`make build`, `make test`,
 
 Each step prints a start and a finish line, and its full output goes to `.logs/<step>.log` as it runs. While a step runs it prints a heartbeat every 30 seconds with the log size, and notes when the log has stopped growing. Every step has a timeout; when it is reached the whole process tree is killed and the end of the log is printed. On failure only an excerpt (compiler errors, failed tests) is printed, followed by the log path.
 
-The downloaded assets are fetched again when they are older than their pin: `cs-cwf.zip` against `cwf.version`, `cs-ide.zip` and `cs-agent.zip` against `CliSettingsProvider.cs`. Delete a zip to force a new download.
+The downloaded assets are fetched again when they are older than their pin: `cs-cwf.zip` against `cwf.version`, `cs-ide.zip` against `CliSettingsProvider.cs`. Delete a zip to force a new download.
 
 ## Test releases
 
@@ -63,43 +63,6 @@ Limitations to be aware of:
 `.github/cli.ps1` also downloads `cs-ide-contract-<RequiredDevToolVersion>.zip` (the schemas, wire manifest and fixtures published next to the CLI zips) and expands it to `cs-ide-contract/` at the repository root. The contract tests (`ContractBundle` in `Codescene.VSExtension.Core.Tests`) read it from there and fail when it is missing.
 
 Set `CS_IDE_CONTRACT_BUNDLE` to an unpacked bundle directory or a bundle zip to use a local bundle (for example `../codescene/cli/target/cs-ide-contract`) instead of the download. `.github/cli.ps1` honours it as well.
-
-## Feature Flags
-
-This plugin supports simple feature flags that can be controlled at build time using environment variables. 
-Feature flags allow you to enable or disable experimental functionality without modifying the source code.
-
-### How feature flags work
-
-Feature flags are defined in `Codescene.VSExtension.VS2022.csproj` using environment variables and compilation symbols, for example:
-
-Example:
-```
-<EnableAceRefactoring Condition="'$(FEATURE_ACE)' == 'true'">true</EnableAceRefactoring>
-<EnableAceRefactoring Condition="'$(FEATURE_ACE)' != 'true'">false</EnableAceRefactoring>
-...
-<!-- Add conditional compilation symbol for features -->
-<PropertyGroup>
-  <DefineConstants Condition="'$(EnableAceRefactoring)' == 'true'">$(DefineConstants);FEATURE_ACE</DefineConstants>
-</PropertyGroup>
-```
-
-During the build, compilation symbols (using same names as env variables) are being created with appropriate value according to env variable.
-They are then used in the codebase to conditionally include or exclude feature-specific code blocks, for example:
-
-```
-#if FEATURE_ACE
-                    await AceUtils.CheckContainsRefactorableFunctionsAsync(result, code);
-#endif
-```
-
-### Using feature flags when building the plugin locally
-
-To test feature flags locally set the corresponding env variable before building the extension.
-Also make sure to close the IDE before setting the env variable to ensure that the build process picks up the new value.
-
-
-If a property is not provided, it defaults to false.
 
 ## License
 

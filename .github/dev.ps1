@@ -1,7 +1,6 @@
 param(
     [Parameter(Mandatory, Position = 0)][string]$Task,
-    [string]$Test = $env:TEST,
-    [string]$BenchArgs = $env:BENCH_ARGS
+    [string]$Test = $env:TEST
 )
 
 Set-StrictMode -Version Latest
@@ -45,10 +44,7 @@ function Get-AssetSteps {
     if (Test-Stale 'cs-ide.zip' @($CliSettings)) {
         $steps += New-Step @{ Name = 'download-cs-ide'; Command = "$Pwsh .github/cli.ps1 && copy /b cs-ide.zip +,, > nul"; TimeoutMinutes = 5 }
     }
-    if (Test-Stale 'cs-agent.zip' @($CliSettings)) {
-        $steps += New-Step @{ Name = 'download-cs-agent'; Command = "$Pwsh .github/cs-agent.ps1 && copy /b cs-agent.zip +,, > nul"; TimeoutMinutes = 5 }
-    }
-    if ($steps -or (Test-Stale '.copy-assets' @('cs-cwf.zip', 'cs-ide.zip', 'cs-agent.zip'))) {
+    if ($steps -or (Test-Stale '.copy-assets' @('cs-cwf.zip', 'cs-ide.zip'))) {
         $steps += New-Step @{ Name = 'copy-assets'; Command = "$Pwsh .github/copy-assets.ps1 && type nul > .copy-assets"; TimeoutMinutes = 2 }
     }
     $steps
@@ -117,15 +113,6 @@ function Get-MineCheckSteps {
     )
 }
 
-function Get-BenchmarkSteps {
-    $project = 'Codescene.VSExtension.VS2022/Codescene.VSExtension.Core.Benchmarks/Codescene.VSExtension.Core.Benchmarks.csproj'
-    $assets = @(Get-AssetSteps | Where-Object { $_.Name -eq 'download-cs-ide' })
-    @(Get-RestoreStep) + $assets + @(
-        (New-Step @{ Name = 'benchmark-build'; Command = "dotnet.exe build $project -c Release"; TimeoutMinutes = 10; ExcerptFrom = ': error ' }),
-        (New-Step @{ Name = 'benchmark'; Command = "dotnet.exe run --project $project -c Release -- $BenchArgs"; TimeoutMinutes = 60; SummaryPattern = '^\s*\|' })
-    )
-}
-
 function Get-TaskSteps([string]$Name) {
     switch ($Name) {
         'build' { return Get-BuildSteps }
@@ -148,7 +135,6 @@ function Get-TaskSteps([string]$Name) {
         'quit-vs' { return Get-QuitVsStep }
         'clean' { return New-Step @{ Name = 'clean-exp'; Command = "$Pwsh .github/clean-exp.ps1"; TimeoutMinutes = 2 } }
         'updatecwf' { return New-Step @{ Name = 'updatecwf'; Command = "$Pwsh .github/cwf.ps1 -Local"; TimeoutMinutes = 20 } }
-        'benchmark' { return Get-BenchmarkSteps }
         default { throw "Unknown task '$Name'" }
     }
 }

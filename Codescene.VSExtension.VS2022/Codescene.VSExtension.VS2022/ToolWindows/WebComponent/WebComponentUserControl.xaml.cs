@@ -44,13 +44,6 @@ public partial class WebComponentUserControl : UserControl
     private WebView2AirspaceGuard _airspaceGuard;
     private WebView2 _webView;
 
-    public WebComponentUserControl(WebComponentPayload<AceComponentData> payload, ILogger logger)
-    {
-        _logger = logger;
-        InitializeComponent();
-        Initialize(payload, payload.View);
-    }
-
     public WebComponentUserControl(WebComponentPayload<CodeSmellDocumentationComponentData> payload, ILogger logger)
     {
         _logger = logger;
@@ -64,8 +57,6 @@ public partial class WebComponentUserControl : UserControl
         InitializeComponent();
         Initialize(payload, WebComponentConstants.ViewTypes.HOME);
     }
-
-    public Func<Task> CloseRequested { get; set; }
 
     public async Task UpdateViewAsync<T>(T message)
     {

@@ -2,7 +2,6 @@
 
 using Codescene.VSExtension.Core.Models.Cli;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.Cli.Review;
 using Newtonsoft.Json;
 
@@ -49,74 +48,6 @@ namespace Codescene.VSExtension.Core.Tests
 
             AssertDeltaScoreFields(result, expectedScoreChange: -0.5m, expectedOldScore: 8.0m, expectedNewScore: 7.5m);
             Assert.AreEqual("Calculate", result.FunctionLevelFindings[0].Function.Name);
-        }
-
-        [TestMethod]
-        public void FnToRefactorModel_Deserialize_WithAllFields()
-        {
-            var json = @"{
-                ""name"": ""ProcessOrder"",
-                ""body"": ""function body here"",
-                ""file-type"": ""cs"",
-                ""range"": { ""start-line"": 10, ""start-column"": 5, ""end-line"": 50, ""end-column"": 5 }
-            }";
-
-            var result = DeserializeJson<FnToRefactorModel>(json);
-
-            var expected = CreateExpectedFnToRefactor("ProcessOrder", "function body here", "cs");
-            AssertFnToRefactorModelEquals(result, expected);
-            AssertRangeEquals(result.Range, CreateExpectedRange(10, 5, 50, 5));
-        }
-
-        [TestMethod]
-        public void FnToRefactorModel_Serialize_RoundTrip_PreservesData()
-        {
-            var model = new FnToRefactorModel
-            {
-                Name = "TestFunction",
-                Body = "code",
-                FileType = "js",
-                Range = new CliRangeModel { StartLine = 1, StartColumn = 1, EndLine = 10, EndColumn = 1 },
-            };
-
-            var json = JsonConvert.SerializeObject(model);
-            var deserialized = JsonConvert.DeserializeObject<FnToRefactorModel>(json);
-
-            AssertFnToRefactorRoundTrip(model, deserialized);
-        }
-
-        [TestMethod]
-        public void FnToRefactorModel_SerializesFunctionType()
-        {
-            var model = new FnToRefactorModel
-            {
-                Name = "TestFunction",
-                Body = "code",
-                FileType = "cs",
-                FunctionType = "cs",
-                Range = new CliRangeModel { StartLine = 1, StartColumn = 1, EndLine = 10, EndColumn = 1 },
-            };
-
-            var json = JsonConvert.SerializeObject(model);
-
-            Assert.Contains("\"function-type\"", json);
-            Assert.Contains("\"cs\"", json);
-        }
-
-        [TestMethod]
-        public void FnToRefactorModel_HasNoNippyB64()
-        {
-            var model = new FnToRefactorModel
-            {
-                Name = "TestFunction",
-                Body = "code",
-                FileType = "cs",
-                Range = new CliRangeModel { StartLine = 1, StartColumn = 1, EndLine = 10, EndColumn = 1 },
-            };
-
-            var json = JsonConvert.SerializeObject(model);
-
-            Assert.IsFalse(json.Contains("nippy"));
         }
 
         [TestMethod]
@@ -212,33 +143,6 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.AreEqual(expectedScoreChange, result.ScoreChange);
             Assert.AreEqual(expectedOldScore, result.OldScore);
             Assert.AreEqual(expectedNewScore, result.NewScore);
-        }
-
-        private static FnToRefactorModel CreateExpectedFnToRefactor(string name, string body, string fileType) =>
-            new FnToRefactorModel { Name = name, Body = body, FileType = fileType };
-
-        private static void AssertFnToRefactorModelEquals(FnToRefactorModel actual, FnToRefactorModel expected)
-        {
-            AssertFnIdentity(actual, expected);
-            AssertFnContent(actual, expected);
-        }
-
-        private static void AssertFnIdentity(FnToRefactorModel actual, FnToRefactorModel expected)
-        {
-            Assert.AreEqual(expected.Name, actual.Name);
-            Assert.AreEqual(expected.FileType, actual.FileType);
-        }
-
-        private static void AssertFnContent(FnToRefactorModel actual, FnToRefactorModel expected)
-        {
-            Assert.AreEqual(expected.Body, actual.Body);
-        }
-
-        private static void AssertFnToRefactorRoundTrip(FnToRefactorModel original, FnToRefactorModel? deserialized)
-        {
-            Assert.AreEqual(original.Name, deserialized?.Name);
-            Assert.AreEqual(original.Body, deserialized?.Body);
-            Assert.AreEqual(original.FileType, deserialized?.FileType);
         }
 
         private static void AssertCodeSmellFields(CliCodeSmellModel result, string expectedCategory, string expectedDetails, int expectedRangeStartLine)

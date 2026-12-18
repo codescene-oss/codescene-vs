@@ -71,13 +71,6 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public void ConvertToAbsolutePath_ValidPath_ReturnsFullPath()
-        {
-            var result = GitPathHelper.ConvertToAbsolutePath("sub\\file.cs", _tempDir);
-            Assert.AreEqual(Path.GetFullPath(Path.Combine(_tempDir, "sub", "file.cs")), result);
-        }
-
-        [TestMethod]
         public void IsPathUnderAnyRoot_NullRoots_ReturnsTrue()
         {
             var result = GitPathHelper.IsPathUnderAnyRoot(Path.Combine(_workspaceDir, "file.cs"), null);
@@ -156,14 +149,6 @@ namespace Codescene.VSExtension.Core.Tests
             Directory.CreateDirectory(otherDir2);
             var result = GitPathHelper.IsFileInWorkspace("nonexistent.cs", _tempDir, new[] { otherDir1, otherDir2 });
             Assert.IsFalse(result);
-        }
-
-        [TestMethod]
-        public void ConvertToAbsolutePath_InvalidPath_FallsBackToPathCombine()
-        {
-            var invalidRelative = "file*.cs";
-            var result = GitPathHelper.ConvertToAbsolutePath(invalidRelative, _tempDir);
-            Assert.AreEqual(Path.Combine(_tempDir, invalidRelative), result);
         }
 
         [TestMethod]

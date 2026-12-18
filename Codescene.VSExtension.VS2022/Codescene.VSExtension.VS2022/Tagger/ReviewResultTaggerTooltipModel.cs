@@ -2,11 +2,9 @@
 
 using System;
 using System.ComponentModel.Composition;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using Codescene.VSExtension.Core.Application;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Models;
 using Codescene.VSExtension.Core.Models.WebComponent.Model;
@@ -15,7 +13,6 @@ using Codescene.VSExtension.VS2022.Commands;
 using Codescene.VSExtension.VS2022.ToolWindows.WebComponent.Handlers;
 using Codescene.VSExtension.VS2022.Util;
 using Community.VisualStudio.Toolkit;
-using Microsoft.VisualStudio.Text;
 
 namespace Codescene.VSExtension.VS2022.Tagger
 {
@@ -66,22 +63,6 @@ namespace Codescene.VSExtension.VS2022.Tagger
                 FunctionRange.EndColumn),
         };
 
-        private static async Task<string> GetFileContentAsync(string path)
-        {
-            var docView = await VS.Documents.OpenAsync(path);
-            if (docView?.TextBuffer is ITextBuffer buffer)
-            {
-                return buffer.CurrentSnapshot.GetText();
-            }
-
-            if (File.Exists(path))
-            {
-                return File.ReadAllText(path);
-            }
-
-            return string.Empty;
-        }
-
         // Bindings are defined in UnderlineTaggerTooltip.xaml
 #pragma warning disable VSTHRD100 // Avoid async void methods - RelayCommand requires void return type
         private async void ExecuteYourCommand(object parameter)
@@ -95,22 +76,12 @@ namespace Codescene.VSExtension.VS2022.Tagger
 
                 if (cmdParam != null && DocumentationMappings.DocNameMap.Values.Contains(cmdParam.Category))
                 {
-                    var smell = TooltipSmellBuilder.Build(
-                        cmdParam.Category,
-                        cmdParam.Range,
-                        cmdParam.FunctionName,
-                        cmdParam.FunctionRange);
-
-                    var content = await GetFileContentAsync(cmdParam.Path);
-                    var fnToRefactor = FunctionToRefactorResolver.ForCodeSmell(cmdParam.Path, content, smell);
-
                     await _showDocumentationHandler.HandleAsync(
                         new ShowDocumentationModel(
                             cmdParam.Path,
                             cmdParam.Category,
                             cmdParam.FunctionName,
-                            cmdParam.FunctionRange),
-                        fnToRefactor);
+                            cmdParam.FunctionRange));
                 }
             }
             catch (Exception e)

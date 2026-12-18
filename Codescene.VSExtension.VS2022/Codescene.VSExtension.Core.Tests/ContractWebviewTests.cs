@@ -1,5 +1,7 @@
 // Copyright (c) CodeScene. All rights reserved.
 
+using Codescene.VSExtension.Core.Application.AiPrompt;
+using Codescene.VSExtension.Core.Application.Auth;
 using Codescene.VSExtension.Core.Application.Cli;
 using Codescene.VSExtension.Core.Application.Mappers;
 using Codescene.VSExtension.Core.Application.Services;
@@ -9,7 +11,6 @@ using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
 using Codescene.VSExtension.Core.Models;
 using Codescene.VSExtension.Core.Models.Cli.Delta;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.Cli.Rpc;
 using Codescene.VSExtension.Core.Models.WebComponent.Data;
 using Codescene.VSExtension.Core.Models.WebComponent.Message;
@@ -35,7 +36,7 @@ namespace Codescene.VSExtension.Core.Tests
     /// <see cref="CodeSmellDocumentationMapper"/>, <see cref="WebComponentPayload{T}"/>) fed with the delta and
     /// review fixtures of the contract bundle, serialized with the settings the tool windows use
     /// (<see cref="WebComponentJson"/>). The messages are samples of what the webview emits, read the way
-    /// <c>WebComponentMessageHandler</c> reads them. ACE views and ACE messages are not exercised.
+    /// <c>WebComponentMessageHandler</c> reads them.
     /// </summary>
     [TestClass]
     [DoNotParallelize]
@@ -203,7 +204,6 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.AreEqual("running", (string?)data["analysisState"]);
             CollectionAssert.AreEqual(new[] { "running", "queued" }, ((JArray)At(data, "jobs")).Select(job => (string?)job["state"]).ToArray());
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.jobs[0]"));
-            AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.autoRefactor"));
         }
 
         [TestMethod]
@@ -219,19 +219,9 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public void HomePayload_WithLocallyResolvedRefactorableFn_ValidatesAndIsClosed()
-        {
-            var availability = RealAgentAvailability(enabled: true, authenticated: true);
-
-            var payload = HomePayload(Deltas(DeltaModel("delta", "full")), availability);
-
-            AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.autoRefactor"));
-        }
-
-        [TestMethod]
         public void UpdateRendererMessage_CarriesAPayloadThatValidatesAndIsClosed()
         {
-            var mapper = new CodeHealthMonitorMapper(RealAgentAvailability(), new CodeHealthMonitorNotifier());
+            var mapper = new CodeHealthMonitorMapper(new CodeHealthMonitorNotifier());
             var message = new WebComponentMessage<CodeHealthMonitorComponentData>
             {
                 MessageType = MessageTypes.UPDATERENDERER,
@@ -260,16 +250,32 @@ namespace Codescene.VSExtension.Core.Tests
         {
             var model = new ShowDocumentationModel(FilePath, "Complex Method", "fakeFunction", new CodeRangeModel(3, 9, 1, 2));
 
-            var payload = DocsPayload(model, hasToken: true);
+            var payload = DocsPayload(model);
 
             var flags = ((JArray)At(payload, "featureFlags")).Select(flag => (string?)flag).ToArray();
             Assert.AreEqual(0, flags.Length);
         }
 
         [TestMethod]
+        public void Payloads_WhileAuthenticated_CarryTheAiPromptFlagAndValidate()
+        {
+            var model = new ShowDocumentationModel(FilePath, "Complex Method", "fakeFunction", new CodeRangeModel(3, 9, 1, 2));
+            var home = WebComponentPayload<CodeHealthMonitorComponentData>.Create(ViewTypes.HOME, new CodeHealthMonitorMapper(new CodeHealthMonitorNotifier()).Map(Deltas(DeltaModel("delta", "full"))), true);
+            var docs = WebComponentPayload<CodeSmellDocumentationComponentData>.Create(ViewTypes.DOCS, new CodeSmellDocumentationMapper().Map(model));
+
+            foreach (var payload in new object[] { home, docs })
+            {
+                var sent = JObject.Parse(WebComponentJson.Serialize(payload, AuthSnapshot.Inactive, null, aiPrompt: true));
+
+                CollectionAssert.Contains(((JArray)At(sent, "featureFlags")).Select(flag => (string?)flag).ToArray(), AiPromptConstants.FEATUREFLAG);
+                _cwf.ValidatePayload(CwfSchemas.AsTheWebviewReadsIt(sent));
+            }
+        }
+
+        [TestMethod]
         public void PayloadSchema_RejectsTheRemovedAceStatusIndicatorFlag()
         {
-            var mapper = new CodeHealthMonitorMapper(RealAgentAvailability(), new CodeHealthMonitorNotifier());
+            var mapper = new CodeHealthMonitorMapper(new CodeHealthMonitorNotifier());
             var payload = Sent(WebComponentPayload<CodeHealthMonitorComponentData>.Create(ViewTypes.HOME, mapper.Map(Deltas()), true));
             ((JArray)payload["featureFlags"]).Add("ace-status-indicator");
 
@@ -277,39 +283,7 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public void FunctionFindingModel_WithARefactorableFn_UsesTheKeyTheWebviewDeclares()
-        {
-            var finding = new FunctionFindingModel
-            {
-                Function = new FunctionInfoModel { Name = "fakeFunction" },
-                ChangeDetails = Array.Empty<ChangeDetailModel>(),
-                RefactorableFn = new FnToRefactorModel { Name = "fakeFunction", Body = "function fakeFunction() {}", FileType = "js" },
-            };
-
-            var json = JObject.FromObject(finding, Production);
-
-            ContractBundle.AssertCasing(json, Casing.Kebab);
-            var declared = _cwf.DeclaredProperties("FunctionFinding");
-            var undeclared = json.Properties().Select(property => property.Name).Where(name => !declared.Contains(name)).ToList();
-            Assert.IsEmpty(undeclared, "keys the webview does not declare for a function finding: " + string.Join(", ", undeclared));
-            Assert.IsNotNull(json["refactorable-fn"]);
-        }
-
-        [TestMethod]
-        public void FunctionFindingModel_ReadingTheWebviewKey_KeepsTheRefactorableFn()
-        {
-            var json = JObject.Parse(@"{""function"":{""name"":""fakeFunction""},""change-details"":[],""refactorable-fn"":{""name"":""fakeFunction"",""body"":""b"",""file-type"":""js""}}");
-
-            var finding = Read<FunctionFindingModel>(json);
-
-            Assert.AreEqual("fakeFunction", finding.RefactorableFn.Name);
-            Assert.AreEqual("js", finding.RefactorableFn.FileType);
-        }
-
-        [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public void DocsPayload_ForAFunctionLevelSmell_ValidatesAndIsClosed(bool hasToken)
+        public void DocsPayload_ForAFunctionLevelSmell_ValidatesAndIsClosed()
         {
             var smell = (JObject)At(_bundle.Fixture("review", "full", FixtureForm.Entity), "function-level-code-smells[0]");
             var model = new ShowDocumentationModel(
@@ -318,12 +292,11 @@ namespace Codescene.VSExtension.Core.Tests
                 (string)At(smell, "function"),
                 RangeOf(At(smell, "range")));
 
-            var payload = DocsPayload(model, hasToken);
+            var payload = DocsPayload(model);
 
             Assert.AreEqual("docs_issues_complex_method", (string?)At(payload, "data.docType"));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.fileData"));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.fileData.fn"));
-            AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.autoRefactor"));
         }
 
         [TestMethod]
@@ -332,18 +305,18 @@ namespace Codescene.VSExtension.Core.Tests
             var smell = (JObject)At(_bundle.Fixture("review", "full", FixtureForm.Entity), "file-level-code-smells[0]");
             var model = new ShowDocumentationModel(FilePath, (string)At(smell, "category"), null!, null!);
 
-            var payload = DocsPayload(model, hasToken: true);
+            var payload = DocsPayload(model);
 
             Assert.AreEqual("docs_issues_lines_of_code_in_a_single_file", (string?)At(payload, "data.docType"));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.fileData"));
         }
 
         [TestMethod]
-        public void DocsPayload_WithFnToRefactor_ValidatesAndIsClosed()
+        public void DocsPayload_WithAFunctionRange_ValidatesAndIsClosed()
         {
             var model = new ShowDocumentationModel(FilePath, "docs_issues_complex_method", "fakeFunction", new CodeRangeModel(3, 9, 1, 2));
 
-            var payload = DocsPayload(model, hasToken: true);
+            var payload = DocsPayload(model);
 
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.fileData.fn.range"));
         }
@@ -355,7 +328,7 @@ namespace Codescene.VSExtension.Core.Tests
             var message = new WebComponentMessage<CodeSmellDocumentationComponentData>
             {
                 MessageType = MessageTypes.UPDATERENDERER,
-                Payload = WebComponentPayload<CodeSmellDocumentationComponentData>.Create(ViewTypes.DOCS, DocsMapper(hasToken: false).Map(model, null)),
+                Payload = WebComponentPayload<CodeSmellDocumentationComponentData>.Create(ViewTypes.DOCS, new CodeSmellDocumentationMapper().Map(model)),
             };
 
             var sent = Sent(message);
@@ -375,6 +348,9 @@ namespace Codescene.VSExtension.Core.Tests
         [DataRow(@"{""messageType"":""goto-function-location"",""payload"":{""fileName"":""src/fake.js"",""fn"":{""name"":""fakeFunction"",""range"":{""startLine"":3,""startColumn"":1,""endLine"":9,""endColumn"":2}}}}", MessageTypes.GOTOFUNCTIONLOCATION)]
         [DataRow(@"{""messageType"":""open-docs-for-function"",""payload"":{""docType"":""docs_issues_complex_method"",""fileName"":""src/fake.js""}}", MessageTypes.OPENDOCSFORFUNCTION)]
         [DataRow(@"{""messageType"":""open-docs-for-function"",""payload"":{""docType"":""docs_issues_complex_method"",""fileName"":""src/fake.js"",""fn"":{""name"":""fakeFunction"",""range"":{""startLine"":3,""startColumn"":1,""endLine"":9,""endColumn"":2}}}}", MessageTypes.OPENDOCSFORFUNCTION)]
+        [DataRow(@"{""messageType"":""open-ai-chat"",""payload"":{""target"":{""kind"":""function"",""fileName"":""src/fake.js"",""fn"":{""name"":""fakeFunction"",""range"":{""startLine"":3,""startColumn"":1,""endLine"":9,""endColumn"":2}}},""smells"":[{""category"":""Complex Method"",""details"":""cc = 14"",""line"":3,""guidance"":""Split it.""}]}}", MessageTypes.OPENAICHAT)]
+        [DataRow(@"{""messageType"":""copy-ai-prompt"",""payload"":{""target"":{""kind"":""file"",""fileName"":""src/fake.js""}}}", MessageTypes.COPYAIPROMPT)]
+        [DataRow(@"{""messageType"":""copy-ai-prompt"",""payload"":{""target"":{""kind"":""goal"",""goalId"":7,""path"":""src/fake.js""},""smellGuidance"":[{""category"":""Complex Method"",""guidance"":""Split it.""}]}}", MessageTypes.COPYAIPROMPT)]
         public void WebviewMessage_ValidatesAndIsReadByTheHandlerWithoutLosingFields(string sample, string messageType)
         {
             var message = JObject.Parse(sample);
@@ -418,15 +394,14 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public void MessageTypes_AreAllEitherSampledAceOrSentToTheWebview()
+        public void MessageTypes_AreAllEitherSampledOrSentToTheWebview()
         {
-            var sampled = new[] { MessageTypes.INIT, MessageTypes.OPENSETTINGS, MessageTypes.SHOWLOGOUTPUT, MessageTypes.STOPANALYSIS, MessageTypes.STARTANALYSIS, MessageTypes.GOTOFUNCTIONLOCATION, MessageTypes.OPENDOCSFORFUNCTION };
-            var ace = new[] { MessageTypes.APPLY, MessageTypes.REJECT, MessageTypes.RETRY, MessageTypes.CLOSE, MessageTypes.COPYCODE, MessageTypes.SHOWDIFF, MessageTypes.REQUESTANDPRESENTREFACTORING, MessageTypes.CANCEL };
+            var sampled = new[] { MessageTypes.INIT, MessageTypes.OPENSETTINGS, MessageTypes.SHOWLOGOUTPUT, MessageTypes.STOPANALYSIS, MessageTypes.STARTANALYSIS, MessageTypes.GOTOFUNCTIONLOCATION, MessageTypes.OPENDOCSFORFUNCTION, MessageTypes.OPENAICHAT, MessageTypes.COPYAIPROMPT };
             var sentToTheWebview = new[] { MessageTypes.UPDATERENDERER };
 
             var all = typeof(MessageTypes).GetFields().Where(field => field.IsLiteral).Select(field => (string)(field.GetRawConstantValue() ?? string.Empty)).ToArray();
 
-            CollectionAssert.AreEquivalent(all, sampled.Concat(ace).Concat(sentToTheWebview).Concat(ContractWebviewAuthTests.AuthMessageSamples).ToArray(), "a new message type must be sampled here, or listed as ACE");
+            CollectionAssert.AreEquivalent(all, sampled.Concat(sentToTheWebview).Concat(ContractWebviewAuthTests.AuthMessageSamples).ToArray(), "a new message type must be sampled here");
         }
 
         private static JToken At(JToken root, string path)
@@ -452,6 +427,9 @@ namespace Codescene.VSExtension.Core.Tests
                     return typeof(GotoFunctionLocationPayload);
                 case MessageTypes.OPENDOCSFORFUNCTION:
                     return typeof(OpenDocsForFunctionPayload);
+                case MessageTypes.OPENAICHAT:
+                case MessageTypes.COPYAIPROMPT:
+                    return typeof(AiPromptPayload);
                 default:
                     return null;
             }
@@ -460,20 +438,6 @@ namespace Codescene.VSExtension.Core.Tests
         private static JObject Sent(object payload)
         {
             return JObject.Parse(WebComponentJson.Serialize(payload));
-        }
-
-        private static IAgentAvailability RealAgentAvailability(bool enabled = true, bool authenticated = true)
-        {
-            var availability = new Mock<IAgentAvailability>();
-            availability.Setup(x => x.Enabled).Returns(enabled);
-            availability.Setup(x => x.Authenticated).Returns(authenticated);
-            availability.Setup(x => x.AutoRefactor()).Returns(new AutoRefactorConfig
-            {
-                Visible = true,
-                Activated = true,
-                Disabled = !authenticated,
-            });
-            return availability.Object;
         }
 
         private static CodeRangeModel RangeOf(JToken range)
@@ -492,20 +456,15 @@ namespace Codescene.VSExtension.Core.Tests
             return models.ToDictionary(_ => FilePath);
         }
 
-        private static JObject HomePayload(Dictionary<string, DeltaResponseModel> deltas, IAgentAvailability? availability = null, CodeHealthMonitorNotifier? notifier = null)
+        private static JObject HomePayload(Dictionary<string, DeltaResponseModel> deltas, CodeHealthMonitorNotifier? notifier = null)
         {
-            var mapper = new CodeHealthMonitorMapper(availability ?? RealAgentAvailability(), notifier ?? new CodeHealthMonitorNotifier());
+            var mapper = new CodeHealthMonitorMapper(notifier ?? new CodeHealthMonitorNotifier());
             return Sent(WebComponentPayload<CodeHealthMonitorComponentData>.Create(ViewTypes.HOME, mapper.Map(deltas), true));
         }
 
-        private static CodeSmellDocumentationMapper DocsMapper(bool hasToken)
+        private static JObject DocsPayload(ShowDocumentationModel model)
         {
-            return new CodeSmellDocumentationMapper(RealAgentAvailability(authenticated: hasToken));
-        }
-
-        private static JObject DocsPayload(ShowDocumentationModel model, bool hasToken)
-        {
-            return Sent(WebComponentPayload<CodeSmellDocumentationComponentData>.Create(ViewTypes.DOCS, DocsMapper(hasToken).Map(model, null)));
+            return Sent(WebComponentPayload<CodeSmellDocumentationComponentData>.Create(ViewTypes.DOCS, new CodeSmellDocumentationMapper().Map(model)));
         }
 
         /// <summary>The first file's delta of a home payload (as sent, in camelCase).</summary>

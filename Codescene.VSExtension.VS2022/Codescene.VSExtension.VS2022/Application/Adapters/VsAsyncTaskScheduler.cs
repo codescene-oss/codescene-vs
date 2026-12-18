@@ -47,11 +47,6 @@ namespace Codescene.VSExtension.VS2022.Application.Adapters
             }).FileAndForget("VsAsyncTaskScheduler/ScheduledWork");
         }
 
-        public async Task DrainAsync()
-        {
-            await _collection.JoinTillEmptyAsync();
-        }
-
         public void Dispose()
         {
             (_collection as IDisposable)?.Dispose();

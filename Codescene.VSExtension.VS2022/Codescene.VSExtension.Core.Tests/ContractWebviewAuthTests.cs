@@ -2,7 +2,6 @@
 
 using Codescene.VSExtension.Core.Application.Auth;
 using Codescene.VSExtension.Core.Application.Mappers;
-using Codescene.VSExtension.Core.Application.Refactoring;
 using Codescene.VSExtension.Core.Application.Services;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
@@ -270,11 +269,7 @@ namespace Codescene.VSExtension.Core.Tests
 
         private static WebComponentPayload<CodeHealthMonitorComponentData> HomePayloadObject(AuthSnapshot snapshot)
         {
-            var availability = new Mock<IAgentAvailability>();
-            availability.Setup(x => x.Enabled).Returns(true);
-            availability.Setup(x => x.Authenticated).Returns(true);
-            availability.Setup(x => x.AutoRefactor()).Returns(new AutoRefactorConfig { Activated = true, Visible = true, Disabled = false });
-            var mapper = new CodeHealthMonitorMapper(availability.Object, new CodeHealthMonitorNotifier());
+            var mapper = new CodeHealthMonitorMapper(new CodeHealthMonitorNotifier());
             return CodeHealthMonitorView.Payload(CodeHealthMonitorView.For(snapshot), mapper.Map(new Dictionary<string, DeltaResponseModel>()));
         }
 
@@ -298,16 +293,8 @@ namespace Codescene.VSExtension.Core.Tests
 
         private static JObject DocsPayload(AuthSnapshot snapshot)
         {
-            var availability = new Mock<IAgentAvailability>();
-            availability.Setup(x => x.Authenticated).Returns(true);
-            availability.Setup(x => x.AutoRefactor()).Returns(new AutoRefactorConfig
-            {
-                Visible = true,
-                Activated = true,
-                Disabled = false,
-            });
             var model = new ShowDocumentationModel("src/fake.js", "Complex Method", "fakeFunction", new CodeRangeModel(3, 9, 1, 2));
-            var data = new CodeSmellDocumentationMapper(availability.Object).Map(model, null);
+            var data = new CodeSmellDocumentationMapper().Map(model);
             return Sent(WebComponentPayload<CodeSmellDocumentationComponentData>.Create(WebComponentConstants.ViewTypes.DOCS, data), snapshot);
         }
 

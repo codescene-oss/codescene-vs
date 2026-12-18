@@ -26,7 +26,6 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
         public ObjectivesFeatureBinder(
             IObjectivesService service,
             IAuthService auth,
-            FixGoalJobs fixGoalJobs,
             IAsyncTaskScheduler scheduler,
             ILogger logger)
         {
@@ -38,7 +37,6 @@ namespace Codescene.VSExtension.VS2022.Application.Objectives
             WebComponentJson.ObjectivesSource = () => _service.WebviewState;
 
             _service.Changed += OnChanged;
-            fixGoalJobs.Changed += OnChanged;
             _auth.SnapshotChanged += OnAuthSnapshotChanged;
             ApplyAuthContext();
 

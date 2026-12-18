@@ -16,7 +16,6 @@ namespace Codescene.VSExtension.Core.Application.Objectives
             }
 
             AddFlag(payload, ObjectivesConstants.FeatureFlags.OBJECTIVES);
-            AddFlag(payload, ObjectivesConstants.FeatureFlags.GOALFIX);
             if (state.WorkSessions)
             {
                 AddFlag(payload, ObjectivesConstants.FeatureFlags.GOALWORKSESSIONS);

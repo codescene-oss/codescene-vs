@@ -4,7 +4,6 @@ using System;
 using System.ComponentModel.Composition;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
-using Codescene.VSExtension.Core.Application.Refactoring;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Cli;
 using Codescene.VSExtension.Core.Interfaces.Extension;
@@ -50,22 +49,13 @@ namespace Codescene.VSExtension.VS2022.Handlers
         private readonly IErrorListWindowHandler _errorListWindowHandler;
 
         [Import]
-        private readonly AceStaleChecker _aceStaleChecker;
-
-        [Import]
         private readonly IGitService _gitService;
 
         [Import]
         private readonly IAsyncTaskScheduler _scheduler;
 
         [Import]
-        private readonly IAceRefactorSuggestedActionsNotifier _aceRefactorSuggestedActionsNotifier;
-
-        [Import]
         private readonly IReviewPipeline _reviewPipeline;
-
-        [Import]
-        private readonly Core.Interfaces.Refactoring.IRefactoringOrchestrator _orchestrator;
 
         public void TextViewCreated(IWpfTextView textView)
         {
@@ -106,15 +96,6 @@ namespace Codescene.VSExtension.VS2022.Handlers
                 {
                     RemoveGitIgnoredOpenFile(filePath);
                     return;
-                }
-
-                if (ShouldCheckAceStaleStatus(filePath))
-                {
-                    _scheduler.Schedule(async ct =>
-                    {
-                        await Task.Yield();
-                        CheckAndUpdateAceStaleStatus(filePath, buffer);
-                    });
                 }
 
                 _debounceService.Debounce(
@@ -218,74 +199,6 @@ namespace Codescene.VSExtension.VS2022.Handlers
         }
 
         /// <summary>
-        /// Quick guard to determine if we should check refactoring stale status.
-        /// Performs only fast, cheap checks without accessing buffer snapshot.
-        /// </summary>
-        /// <param name="filePath">The path of the file being edited.</param>
-        /// <returns>True if the expensive stale check should be performed.</returns>
-        private bool ShouldCheckAceStaleStatus(string filePath)
-        {
-            if (!AceToolWindow.IsCreated())
-            {
-                return false;
-            }
-
-            var session = _orchestrator.Current;
-            if (session == null || session.State != Core.Models.Refactoring.RefactoringSessionState.Presented)
-            {
-                return false;
-            }
-
-            if (!string.Equals(session.Path, filePath, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            return true;
-        }
-
-        /// <summary>
-        /// Checks if the refactoring has become stale due to function changes.
-        /// Updates the Refactoring Agent tool window if staleness is detected.
-        /// If the function moved but is unchanged, updates the cached range to the new position.
-        /// Note: This method performs expensive text operations and should be called off the UI thread.
-        /// </summary>
-        private void CheckAndUpdateAceStaleStatus(string filePath, ITextBuffer buffer)
-        {
-            var session = _orchestrator.Current;
-            if (session == null || session.State != Core.Models.Refactoring.RefactoringSessionState.Presented)
-            {
-                return;
-            }
-
-            if (!string.Equals(session.Path, filePath, StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-
-            var content = buffer.CurrentSnapshot.GetText();
-            var result = _aceStaleChecker.IsFunctionUnchangedInDocument(
-                content,
-                session.Function);
-
-            if (result.IsStale)
-            {
-                _orchestrator.MarkStale();
-            }
-            else if (result.RangeUpdated && result.UpdatedRange != null)
-            {
-                var newRange = new CliRangeModel
-                {
-                    StartLine = result.UpdatedRange.StartLine,
-                    StartColumn = result.UpdatedRange.StartColumn,
-                    EndLine = result.UpdatedRange.EndLine,
-                    EndColumn = result.UpdatedRange.EndColumn,
-                };
-                _orchestrator.UpdateRange(newRange);
-            }
-        }
-
-        /// <summary>
         /// Reviews the content of a file, updates cache and refreshes UI indicators (Code Health margin, error list, tagger).
         /// Triggers delta analysis.
         /// </summary>
@@ -307,7 +220,6 @@ namespace Codescene.VSExtension.VS2022.Handlers
                 var code = buffer.CurrentSnapshot.GetText();
                 var (result, _) = await _reviewer.ReviewWithDeltaAsync(path, code);
                 await ApplyReviewResultsAsync(result, buffer);
-                _aceRefactorSuggestedActionsNotifier.NotifyAceRefactorableDataChanged(buffer);
                 if (!HasOpenViews(buffer))
                 {
                     ClearEditorDiagnostics(path);

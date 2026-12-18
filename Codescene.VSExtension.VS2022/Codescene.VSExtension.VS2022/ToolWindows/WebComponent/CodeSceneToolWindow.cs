@@ -88,14 +88,7 @@ public class CodeSceneToolWindow : BaseToolWindow<CodeSceneToolWindow>
             return _userControl;
         }
 
-        var ctrl = new WebComponentUserControl(payload, logger)
-        {
-            CloseRequested = async () =>
-            {
-                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                await HideAsync();
-            },
-        };
+        var ctrl = new WebComponentUserControl(payload, logger);
 
         _userControl = ctrl;
 

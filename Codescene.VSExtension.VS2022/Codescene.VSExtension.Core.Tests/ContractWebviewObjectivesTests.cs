@@ -11,7 +11,6 @@ using Codescene.VSExtension.Core.Models.WebComponent.Data;
 using Codescene.VSExtension.Core.Models.WebComponent.Message;
 using Codescene.VSExtension.Core.Models.WebComponent.Payload;
 using Codescene.VSExtension.Core.Util;
-using Moq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -39,11 +38,12 @@ namespace Codescene.VSExtension.Core.Tests
         {
             var snapshot = (JObject)_bundle.Fixture("objectives-snapshot", variant, FixtureForm.Wire);
 
-            var payload = HomePayload(new ObjectivesWebviewState(snapshot, true, false), new FixGoalJobs());
+            var payload = HomePayload(new ObjectivesWebviewState(snapshot, true, false));
 
             CollectionAssert.IsSubsetOf(
-                new[] { ObjectivesConstants.FeatureFlags.OBJECTIVES, ObjectivesConstants.FeatureFlags.GOALFIX, ObjectivesConstants.FeatureFlags.GOALWORKSESSIONS },
+                new[] { ObjectivesConstants.FeatureFlags.OBJECTIVES, ObjectivesConstants.FeatureFlags.GOALWORKSESSIONS },
                 payload["featureFlags"].Values<string>().ToArray());
+            CollectionAssert.DoesNotContain(payload["featureFlags"].Values<string>().ToArray(), "ide-goal-fix");
             Assert.IsTrue(JToken.DeepEquals(Parse(snapshot.ToString()), payload["objectives"]));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "objectives"));
             AssertValidAndClosed(payload, copy => (JObject)At(copy, "objectives.objectives[0]"));
@@ -54,7 +54,7 @@ namespace Codescene.VSExtension.Core.Tests
         {
             var snapshot = (JObject)_bundle.Fixture("objectives-snapshot", "full", FixtureForm.Wire);
 
-            var payload = HomePayload(new ObjectivesWebviewState(snapshot, false, false), new FixGoalJobs());
+            var payload = HomePayload(new ObjectivesWebviewState(snapshot, false, false));
 
             CollectionAssert.DoesNotContain(payload["featureFlags"].Values<string>().ToArray(), ObjectivesConstants.FeatureFlags.GOALWORKSESSIONS);
             _cwf.ValidatePayload(CwfSchemas.AsTheWebviewReadsIt(payload));
@@ -63,7 +63,7 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public void HomePayload_WhileLoading_CarriesTheLoadingFlagAndValidates()
         {
-            var payload = HomePayload(new ObjectivesWebviewState(null, false, true), new FixGoalJobs());
+            var payload = HomePayload(new ObjectivesWebviewState(null, false, true));
 
             Assert.AreEqual(true, payload["objectivesLoading"].Value<bool>());
             Assert.IsNull(payload["objectives"]);
@@ -73,25 +73,11 @@ namespace Codescene.VSExtension.Core.Tests
         [TestMethod]
         public void HomePayload_WithoutObjectives_HasNoObjectivesFields()
         {
-            var payload = HomePayload(ObjectivesWebviewState.Empty, new FixGoalJobs());
+            var payload = HomePayload(ObjectivesWebviewState.Empty);
 
             Assert.IsNull(payload["objectives"]);
             Assert.IsNull(payload["objectivesLoading"]);
             CollectionAssert.DoesNotContain((payload["featureFlags"] as JArray)?.Values<string>().ToArray() ?? new string[0], ObjectivesConstants.FeatureFlags.OBJECTIVES);
-        }
-
-        [TestMethod]
-        public void HomePayload_WithAFixGoalJob_ValidatesAndIsClosed()
-        {
-            var jobs = new FixGoalJobs();
-            jobs.Add(3, "C:\\repo\\src\\orders.js");
-
-            var payload = HomePayload(ObjectivesWebviewState.Empty, jobs);
-
-            var job = (JObject)payload["data"]["jobs"].Single();
-            Assert.AreEqual("fixGoal", (string)job["type"]);
-            Assert.AreEqual(3, (int)job["goalId"]);
-            AssertValidAndClosed(payload, copy => (JObject)At(copy, "data.jobs[0]"));
         }
 
         [TestMethod]
@@ -101,7 +87,7 @@ namespace Codescene.VSExtension.Core.Tests
             var message = new WebComponentMessage<CodeHealthMonitorComponentData>
             {
                 MessageType = WebComponentConstants.MessageTypes.UPDATERENDERER,
-                Payload = HomePayloadObject(new FixGoalJobs()),
+                Payload = HomePayloadObject(),
             };
 
             var sent = Parse(WebComponentJson.Serialize(message, AuthSnapshot.Inactive, new ObjectivesWebviewState(snapshot, false, false)));
@@ -125,7 +111,6 @@ namespace Codescene.VSExtension.Core.Tests
 
         [TestMethod]
         [DataRow(@"{""messageType"":""goal-work-session-start"",""payload"":{""goalId"":2}}")]
-        [DataRow(@"{""messageType"":""fix-goal"",""payload"":{""goalId"":2,""path"":""src/orders.js""}}")]
         public void ObjectivesMessage_ValidatesAndIsClosed(string sample)
         {
             var message = JObject.Parse(sample);
@@ -141,17 +126,15 @@ namespace Codescene.VSExtension.Core.Tests
             AssertFails(() => _cwf.ValidateMessage(nested), "undeclared");
         }
 
-        private static WebComponentPayload<CodeHealthMonitorComponentData> HomePayloadObject(FixGoalJobs jobs)
+        private static WebComponentPayload<CodeHealthMonitorComponentData> HomePayloadObject()
         {
-            var availability = new Mock<IAgentAvailability>();
-            availability.Setup(x => x.AutoRefactor()).Returns(new AutoRefactorConfig { Activated = true, Visible = true, Disabled = false });
-            var mapper = new CodeHealthMonitorMapper(availability.Object, new CodeHealthMonitorNotifier(), jobs);
+            var mapper = new CodeHealthMonitorMapper(new CodeHealthMonitorNotifier());
             return CodeHealthMonitorView.Payload(WebComponentConstants.ViewTypes.HOME, mapper.Map(new Dictionary<string, DeltaResponseModel>()));
         }
 
-        private static JObject HomePayload(ObjectivesWebviewState objectives, FixGoalJobs jobs)
+        private static JObject HomePayload(ObjectivesWebviewState objectives)
         {
-            return Parse(WebComponentJson.Serialize(HomePayloadObject(jobs), AuthSnapshot.Inactive, objectives));
+            return Parse(WebComponentJson.Serialize(HomePayloadObject(), AuthSnapshot.Inactive, objectives));
         }
 
         private static JObject Parse(string json)

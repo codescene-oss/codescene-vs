@@ -22,20 +22,8 @@ namespace Codescene.VSExtension.Core.IntegrationTests.TestImplementations
 
         public bool EnableTelemetry => true;
 
-        public bool EnableRefactoringAgent => true;
+        public string AiPromptPersonalInstructions => string.Empty;
 
-        public string AgentModel => "anthropic/claude-sonnet-5-5";
-
-        public string AgentModelOverride => string.Empty;
-
-        public string BedrockProfile => string.Empty;
-
-        public string BedrockRegion => string.Empty;
-
-        public string AnthropicApiKey => string.Empty;
-
-        public string OpenAIApiKey => string.Empty;
-
-        public string GoogleApiKey => string.Empty;
+        public string AiPromptSendToChat => "auto";
     }
 }

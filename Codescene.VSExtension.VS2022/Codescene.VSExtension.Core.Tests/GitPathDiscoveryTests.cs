@@ -75,6 +75,49 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public void Discover_SolutionInARepository_ReturnsItsDirectoryAndTheRepositoryRoot()
+        {
+            var repo = Path.Combine(Path.GetTempPath(), "codescene-discover-" + Guid.NewGuid().ToString("N"));
+            var solutionDir = Path.Combine(repo, "src");
+            Directory.CreateDirectory(solutionDir);
+            LibGit2Sharp.Repository.Init(repo);
+            var solution = Path.Combine(solutionDir, "App.sln");
+            File.WriteAllText(solution, string.Empty);
+
+            try
+            {
+                var (workspacePath, gitRootPath) = GitPathDiscovery.Discover(solution);
+
+                Assert.AreEqual(solutionDir, workspacePath);
+                Assert.IsTrue(RpcPath.PathsEqual(repo, gitRootPath));
+                Assert.IsFalse(gitRootPath.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal));
+            }
+            finally
+            {
+                Directory.Delete(repo, true);
+            }
+        }
+
+        [TestMethod]
+        public void Discover_FolderOutsideARepository_UsesTheFolderAsTheRoot()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "codescene-discover-nongit-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+
+            try
+            {
+                var (workspacePath, gitRootPath) = GitPathDiscovery.Discover(folder);
+
+                Assert.AreEqual(folder, workspacePath);
+                Assert.AreEqual(folder, gitRootPath);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
         public void ResolveRepositoryRoots_WithNonGitDirectories_ReturnsOnlyGitRoots()
         {
             var parent = Path.Combine(Path.GetTempPath(), "codescene-nongit-" + Guid.NewGuid().ToString("N"));

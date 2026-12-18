@@ -54,8 +54,6 @@ nunit-*.xml
 [Rr]eleasePS/
 dlldata.c
 
-# Benchmark Results
-BenchmarkDotNet.Artifacts/
 
 # .NET Core
 project.lock.json
@@ -414,9 +412,6 @@ FodyWeavers.xsd
 /cs-ide.zip
 /cs-ide-contract
 /cs-ide-contract.zip
-/cs-agent
-/cs-agent.zip
-/Codescene.VSExtension.VS2022/Codescene.VSExtension.VS2022/cs-agent.exe
 
 .logs/
 .copy-assets

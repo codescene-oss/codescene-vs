@@ -19,11 +19,5 @@ namespace Codescene.VSExtension.Core.Tests
         {
             Assert.AreEqual("diagnostic-item", DocsEntryPoint.DiagnosticItem);
         }
-
-        [TestMethod]
-        public void AceCodeVisionSource_KeepsTheCodeHealthMonitorWording()
-        {
-            Assert.AreEqual("codelens (code-health-monitor)", AceConstants.AceEntryPoint.CODEVISION);
-        }
     }
 }

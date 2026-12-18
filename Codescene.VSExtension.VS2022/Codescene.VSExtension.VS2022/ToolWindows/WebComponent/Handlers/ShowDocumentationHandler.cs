@@ -8,7 +8,6 @@ using Codescene.VSExtension.Core.Application.Mappers;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
 using Codescene.VSExtension.Core.Interfaces.Telemetry;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.WebComponent.Data;
 using Codescene.VSExtension.Core.Models.WebComponent.Message;
 using Codescene.VSExtension.Core.Models.WebComponent.Model;
@@ -25,21 +24,21 @@ namespace Codescene.VSExtension.VS2022.ToolWindows.WebComponent.Handlers;
 [PartCreationPolicy(CreationPolicy.Shared)]
 public class ShowDocumentationHandler
 {
-    public async Task HandleAsync(ShowDocumentationModel model, FnToRefactorModel fnToRefactor, string entryPoint = DocsEntryPoint.DiagnosticItem)
+    public async Task HandleAsync(ShowDocumentationModel model, string entryPoint = DocsEntryPoint.DiagnosticItem)
     {
         SendTelemetry(entryPoint, model.Category);
 
         if (CodeSmellDocumentationWindow.IsCreated())
         {
-            await SetViewToLoadingModeAsync(model, fnToRefactor);
+            await SetViewToLoadingModeAsync(model);
         }
 
-        CodeSmellDocumentationWindow.SetPendingPayload(model, fnToRefactor);
+        CodeSmellDocumentationWindow.SetPendingPayload(model);
 
         await CodeSmellDocumentationWindow.ShowAsync();
     }
 
-    private async Task SetViewToLoadingModeAsync(ShowDocumentationModel model, FnToRefactorModel fnToRefactor)
+    private async Task SetViewToLoadingModeAsync(ShowDocumentationModel model)
     {
         var logger = await VS.GetMefServiceAsync<ILogger>();
         var mapper = await VS.GetMefServiceAsync<CodeSmellDocumentationMapper>();
@@ -53,7 +52,7 @@ public class ShowDocumentationHandler
                 MessageType = MessageTypes.UPDATERENDERER,
                 Payload = WebComponentPayload<CodeSmellDocumentationComponentData>.Create(
                     ViewTypes.DOCS,
-                    mapper.Map(model, fnToRefactor)),
+                    mapper.Map(model)),
             });
         }
         catch (Exception e)

@@ -14,20 +14,8 @@ namespace Codescene.VSExtension.Core.Interfaces.Extension
 
         bool EnableTelemetry { get; }
 
-        bool EnableRefactoringAgent { get; }
+        string AiPromptPersonalInstructions { get; }
 
-        string AgentModel { get; }
-
-        string AgentModelOverride { get; }
-
-        string BedrockProfile { get; }
-
-        string BedrockRegion { get; }
-
-        string AnthropicApiKey { get; }
-
-        string OpenAIApiKey { get; }
-
-        string GoogleApiKey { get; }
+        string AiPromptSendToChat { get; }
     }
 }

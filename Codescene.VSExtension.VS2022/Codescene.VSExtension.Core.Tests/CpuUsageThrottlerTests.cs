@@ -135,17 +135,6 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
-        public async Task NoOpCpuUsageThrottler_CompletesImmediately()
-        {
-            var throttler = new NoOpCpuUsageThrottler();
-
-            var task = throttler.WaitForCpuAsync(CancellationToken.None);
-
-            Assert.IsTrue(task.IsCompleted);
-            await task;
-        }
-
-        [TestMethod]
         public async Task WaitForCpuAsync_WhenCpuBecomesBusyAfterFirstCheck_ExecutesImmediately()
         {
             var responses = new Queue<bool>(new[] { false, true });

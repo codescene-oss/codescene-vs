@@ -1,6 +1,5 @@
 // Copyright (c) CodeScene. All rights reserved.
 
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.WebComponent.Data;
 using Codescene.VSExtension.Core.Models.WebComponent.Message;
 using Codescene.VSExtension.Core.Models.WebComponent.Payload;
@@ -10,44 +9,6 @@ namespace Codescene.VSExtension.Core.Tests
     [TestClass]
     public class WebComponentModelTests
     {
-        [TestMethod]
-        public void WebComponentAction_PropertyAssignment_SetsPayload()
-        {
-            var payload = new WebComponentFileDataBase { FileName = "test.cs" };
-
-            var model = new WebComponentAction { GoToFunctionLocationPayload = payload };
-
-            Assert.AreEqual(payload, model.GoToFunctionLocationPayload);
-        }
-
-        [TestMethod]
-        public void WebComponentFileData_PropertyAssignment_SetsAllProperties()
-        {
-            var action = new WebComponentAction();
-            var fn = new WebComponentFileDataBaseFn();
-
-            var model = new WebComponentFileData
-            {
-                FileName = "handler.cs",
-                Fn = fn,
-                Action = action,
-            };
-
-            Assert.AreEqual("handler.cs", model.FileName);
-            Assert.AreEqual(fn, model.Fn);
-            Assert.AreEqual(action, model.Action);
-        }
-
-        [TestMethod]
-        public void WebComponentFileData_InheritsFromBase_HasBaseProperties()
-        {
-            var model = new WebComponentFileData { FileName = "test.cs" };
-
-            WebComponentFileDataBase baseModel = model;
-
-            Assert.AreEqual("test.cs", baseModel.FileName);
-        }
-
         [TestMethod]
         public void WebComponentMessage_PropertyAssignment_SetsAllProperties()
         {

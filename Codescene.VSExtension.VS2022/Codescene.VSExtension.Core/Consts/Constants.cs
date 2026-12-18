@@ -8,7 +8,6 @@ namespace Codescene.VSExtension.Core.Consts
     {
         public class Timeout
         {
-            public static readonly TimeSpan DEFAULTCLITIMEOUT = TimeSpan.FromMilliseconds(60000); // 60s
             public static readonly TimeSpan TELEMETRYTIMEOUT = TimeSpan.FromMilliseconds(5000); // 5s
             public static readonly TimeSpan SERVERSTARTUPTIMEOUT = TimeSpan.FromMilliseconds(30000);
         }
@@ -16,9 +15,7 @@ namespace Codescene.VSExtension.Core.Consts
         public class Titles
         {
             public const string CODESCENE = "CodeScene";
-            public const string CODESCENEAGENT = "CodeScene Agent";
 
-            public const string REVIEW = "review";
             public const string DELTA = "delta";
 
             public const string BRAINCLASS = "Brain Class";
@@ -51,10 +48,6 @@ namespace Codescene.VSExtension.Core.Consts
             public const string STRINGHEAVYFUNCTIONARGUMENTS = "String Heavy Function Arguments";
             public const string CODEHEALTHMONITOR = "Code Health Monitor";
             public const string GENERALCODEHEALTH = "General Code Health";
-            public const string ACCEPTTERMS = "Accept";
-            public const string DECLINETERMS = "Decline";
-            public const string VIEWTERMS = "View Terms & Policies";
-            public const string TERMSINFO = "By using this extension you agree to CodeScene's Terms and Privacy Policy";
             public const string SETTINGSCOLLECTION = "CodeSceneExtension";
         }
 
@@ -71,20 +64,9 @@ namespace Codescene.VSExtension.Core.Consts
 
             public const string MONITORVISIBILITY = "code-health-monitor-visibility";
 
-            public const string AIREFACTOR = "ai-refactor";
-            public const string AIFIXTASK = "ai-fix-task";
-            public const string AISTAGEREQUESTED = "requested";
-            public const string AISTAGEAGENTINVOKED = "agent-invoked";
-            public const string AISTAGESUGGESTIONPRODUCED = "suggestion-produced";
-            public const string AISTAGENOSUGGESTION = "no-suggestion";
-            public const string AISTAGEPRESENTED = "presented";
-            public const string AISTAGEDIFFSHOWN = "diff-shown";
-            public const string AISTAGECOPIED = "copied";
-            public const string AISTAGEAPPLIED = "applied";
-            public const string AISTAGEDISCARDED = "discarded";
-            public const string AISTAGEFAILED = "failed";
-            public const string AISTAGECANCELLED = "cancelled";
-            public const string AISTAGEUNDONE = "undone";
+            public const string AIPROMPTSENTTOCHAT = "ai-prompt-sent-to-chat";
+            public const string AIPROMPTCOPIED = "ai-prompt-copied";
+            public const string AIPROMPTFAILED = "ai-prompt-failed";
 
             public const string REPOSITORYPATHS = "repository-paths";
 

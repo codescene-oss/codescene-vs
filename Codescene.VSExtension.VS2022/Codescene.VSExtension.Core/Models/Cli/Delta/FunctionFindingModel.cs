@@ -1,6 +1,5 @@
 // Copyright (c) CodeScene. All rights reserved.
 
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Newtonsoft.Json;
 
 namespace Codescene.VSExtension.Core.Models.Cli.Delta
@@ -12,11 +11,5 @@ namespace Codescene.VSExtension.Core.Models.Cli.Delta
 
         [JsonProperty("function")]
         public FunctionInfoModel Function { get; set; }
-
-        /// <summary>
-        /// Gets or sets present if the function finding is deemed refactorable.
-        /// </summary>
-        [JsonProperty("refactorable-fn")]
-        public FnToRefactorModel RefactorableFn { get; set; }
     }
 }

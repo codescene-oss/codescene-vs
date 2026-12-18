@@ -8,7 +8,6 @@ using System.Windows;
 using Codescene.VSExtension.Core.Application.Mappers;
 using Codescene.VSExtension.Core.Consts;
 using Codescene.VSExtension.Core.Interfaces;
-using Codescene.VSExtension.Core.Models.Cli.Refactor;
 using Codescene.VSExtension.Core.Models.WebComponent.Data;
 using Codescene.VSExtension.Core.Models.WebComponent.Message;
 using Codescene.VSExtension.Core.Models.WebComponent.Model;
@@ -24,14 +23,12 @@ public class CodeSmellDocumentationWindow : BaseToolWindow<CodeSmellDocumentatio
 {
     private static WebComponentUserControl _userControl;
     private static ShowDocumentationModel _model;
-    private static FnToRefactorModel _fnToRefactor;
 
     public override Type PaneType => typeof(Pane);
 
-    public static void SetPendingPayload(ShowDocumentationModel model, FnToRefactorModel fnToRefactor)
+    public static void SetPendingPayload(ShowDocumentationModel model)
     {
         _model = model;
-        _fnToRefactor = fnToRefactor;
     }
 
     public static bool IsCreated() => _userControl != null;
@@ -66,7 +63,7 @@ public class CodeSmellDocumentationWindow : BaseToolWindow<CodeSmellDocumentatio
                 MessageType = WebComponentConstants.MessageTypes.UPDATERENDERER,
                 Payload = WebComponentPayload<CodeSmellDocumentationComponentData>.Create(
                     WebComponentConstants.ViewTypes.DOCS,
-                    mapper.Map(_model, _fnToRefactor)),
+                    mapper.Map(_model)),
             });
         }
         catch (Exception e)
@@ -93,18 +90,11 @@ public class CodeSmellDocumentationWindow : BaseToolWindow<CodeSmellDocumentatio
 
             var payload = WebComponentPayload<CodeSmellDocumentationComponentData>.Create(
                 WebComponentConstants.ViewTypes.DOCS,
-                mapper.Map(_model, _fnToRefactor));
+                mapper.Map(_model));
 
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 
-            var ctrl = new WebComponentUserControl(payload, logger)
-            {
-                CloseRequested = async () =>
-                {
-                    await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                    await HideAsync();
-                },
-            };
+            var ctrl = new WebComponentUserControl(payload, logger);
 
             _userControl = ctrl;
 
