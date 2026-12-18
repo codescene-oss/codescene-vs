@@ -18,6 +18,8 @@ namespace Codescene.VSExtension.Core.Tests
         private Mock<IAiPromptHost> _host = null!;
         private Mock<ISettingsProvider> _settings = null!;
         private List<(string Name, Dictionary<string, object> Data)> _events = null!;
+        private Mock<ITelemetryManager> _telemetry = null!;
+        private Mock<ILogger> _logger = null!;
         private FakeAiPromptSources _sources = null!;
         private AiPromptMessageRouter _router = null!;
 
@@ -30,14 +32,15 @@ namespace Codescene.VSExtension.Core.Tests
             _settings.SetupGet(x => x.AiPromptSendToChat).Returns(AiPromptConstants.SendToChat.AUTO);
             _settings.SetupGet(x => x.AiPromptPersonalInstructions).Returns("Explain each step.");
             _events = new List<(string, Dictionary<string, object>)>();
-            var telemetry = new Mock<ITelemetryManager>();
-            telemetry.Setup(x => x.SendTelemetryAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()))
+            _telemetry = new Mock<ITelemetryManager>();
+            _telemetry.Setup(x => x.SendTelemetryAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()))
                 .Callback<string, Dictionary<string, object>, CancellationToken>((name, data, _) => _events.Add((name, data)))
                 .Returns(Task.CompletedTask);
             _sources = new FakeAiPromptSources { Review = AiPromptFactoryTests.Review(), Root = Path.GetFullPath("/work/fake-repo"), RepoInstructions = "Follow CONTRIBUTING.md." };
-            var logger = new Mock<ILogger>().Object;
+            _logger = new Mock<ILogger>();
+            var logger = _logger.Object;
             var factory = new AiPromptFactory(_sources, new GoalPromptResolver(new Mock<IObjectivesService>().Object, _sources), _settings.Object, logger);
-            _router = new AiPromptMessageRouter(factory, _host.Object, _settings.Object, telemetry.Object, logger);
+            _router = new AiPromptMessageRouter(factory, _host.Object, _settings.Object, _telemetry.Object, logger);
         }
 
         [TestMethod]
@@ -127,6 +130,18 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.IsTrue(await RouteAsync(WebComponentConstants.MessageTypes.OPENAICHAT));
 
             Assert.IsEmpty(_events);
+        }
+
+        [TestMethod]
+        public async Task FailingTelemetry_IsLoggedAndThePromptStillCopied()
+        {
+            _telemetry.Setup(x => x.SendTelemetryAsync(It.IsAny<string>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new InvalidOperationException("offline"));
+
+            Assert.IsTrue(await RouteAsync(WebComponentConstants.MessageTypes.COPYAIPROMPT));
+
+            _host.Verify(x => x.CopyAsync(It.IsAny<string>()), Times.Once);
+            _logger.Verify(x => x.Warn(It.Is<string>(m => m.Contains(Constants.Telemetry.AIPROMPTCOPIED) && m.Contains("offline")), It.IsAny<bool>()), Times.Once);
         }
 
         private static Dictionary<string, object> Sent(string? reason = null)

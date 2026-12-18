@@ -110,6 +110,37 @@ namespace Codescene.VSExtension.Core.Tests
         }
 
         [TestMethod]
+        public async Task FileOutsideTheRepositoryRoot_KeepsItsFullPath()
+        {
+            _sources.Root = Path.GetFullPath("/work/other-repo");
+
+            var built = await BuildAsync(new AiPromptTarget { Kind = AiPromptConstants.TargetKinds.FILE, FileName = FileName });
+
+            StringAssert.Contains(built.Text, $"#file:{FileName}.");
+        }
+
+        [TestMethod]
+        public async Task FunctionTargetWithoutAName_IsAFilePrompt()
+        {
+            var built = await BuildAsync(new AiPromptTarget { Kind = AiPromptConstants.TargetKinds.FUNCTION, FileName = FileName });
+
+            StringAssert.Contains(built.Text, "#file:src/orders.js.");
+            StringAssert.Contains(built.Text, "Low Cohesion (line 1): 4 groups");
+            Assert.DoesNotContain("function `", built.Text);
+        }
+
+        [TestMethod]
+        public async Task SmellsWithoutDetails_AreKeptWhenThereIsNoReview()
+        {
+            _sources.Review = null;
+
+            var built = await BuildAsync(FunctionTarget(), new PromptSmell { Category = "Complex Method", Line = 42 });
+
+            StringAssert.Contains(built.Text, "Complex Method (line 42)");
+            Assert.AreEqual(1, built.SmellCount);
+        }
+
+        [TestMethod]
         public async Task FindingGoal_NamesTheIssuesWithGuidanceAndWhyItMatters()
         {
             var goal = FixGoalTargetResolverTests.ScoreGoal();
