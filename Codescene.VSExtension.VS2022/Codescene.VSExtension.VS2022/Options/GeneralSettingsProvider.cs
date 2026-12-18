@@ -19,6 +19,8 @@ namespace Codescene.VSExtension.VS2022.Options
 
         public bool EnableTelemetry => General.Instance.EnableTelemetry;
 
+        public bool AiPromptEnabled => General.Instance.AiPromptEnabled;
+
         public string AiPromptPersonalInstructions => General.Instance.AiPromptPersonalInstructions;
 
         public string AiPromptSendToChat => General.Instance.AiPromptSendToChat;

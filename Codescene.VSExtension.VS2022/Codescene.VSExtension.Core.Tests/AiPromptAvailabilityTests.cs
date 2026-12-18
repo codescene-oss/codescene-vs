@@ -98,6 +98,66 @@ namespace Codescene.VSExtension.Core.Tests
             Assert.IsTrue(availability.Authenticated);
         }
 
+        [TestMethod]
+        public void SettingOnAndAuthenticated_Enabled()
+        {
+            var availability = new AiPromptAvailability(Settings("my-token").Object, AuthService(active: false).Object);
+
+            Assert.IsTrue(availability.Enabled);
+        }
+
+        [TestMethod]
+        public void SettingOff_NotEnabledEvenWhenAuthenticated()
+        {
+            var availability = new AiPromptAvailability(Settings("my-token", aiPromptEnabled: false).Object, AuthService(true, AuthConstants.States.SIGNEDIN).Object);
+
+            Assert.IsTrue(availability.Authenticated);
+            Assert.IsFalse(availability.Enabled);
+        }
+
+        [TestMethod]
+        public void SettingOnButNotAuthenticated_NotEnabled()
+        {
+            var availability = new AiPromptAvailability(Settings(string.Empty).Object, AuthService(true, AuthConstants.States.SIGNEDOUT).Object);
+
+            Assert.IsFalse(availability.Enabled);
+        }
+
+        [TestMethod]
+        public void NotifySettingsChanged_RaisesChangedWhenTheSettingIsToggled()
+        {
+            var settings = Settings("my-token");
+            var availability = new AiPromptAvailability(settings.Object, AuthService(active: false).Object);
+            var changed = 0;
+            availability.Changed += (sender, args) => changed++;
+
+            settings.SetupGet(x => x.AiPromptEnabled).Returns(false);
+            availability.NotifySettingsChanged();
+            Assert.AreEqual(1, changed);
+            Assert.IsFalse(availability.Enabled);
+
+            availability.NotifySettingsChanged();
+            Assert.AreEqual(1, changed);
+
+            settings.SetupGet(x => x.AiPromptEnabled).Returns(true);
+            availability.NotifySettingsChanged();
+            Assert.AreEqual(2, changed);
+            Assert.IsTrue(availability.Enabled);
+        }
+
+        [TestMethod]
+        public void SnapshotChanged_DoesNotRaiseChangedWhenTheSettingIsOff()
+        {
+            var auth = AuthService(true, AuthConstants.States.SIGNEDOUT);
+            var availability = new AiPromptAvailability(Settings(string.Empty, aiPromptEnabled: false).Object, auth.Object);
+            var changed = 0;
+            availability.Changed += (sender, args) => changed++;
+
+            Publish(auth, AuthConstants.States.SIGNEDIN);
+
+            Assert.AreEqual(0, changed);
+        }
+
         private static void Publish(Mock<IAuthService> auth, string state)
         {
             var snapshot = Snapshot(true, state);
@@ -105,10 +165,11 @@ namespace Codescene.VSExtension.Core.Tests
             auth.Raise(x => x.SnapshotChanged += null, auth.Object, snapshot);
         }
 
-        private static Mock<ISettingsProvider> Settings(string authToken)
+        private static Mock<ISettingsProvider> Settings(string authToken, bool aiPromptEnabled = true)
         {
             var mock = new Mock<ISettingsProvider>();
             mock.SetupGet(x => x.AuthToken).Returns(authToken);
+            mock.SetupGet(x => x.AiPromptEnabled).Returns(aiPromptEnabled);
             return mock;
         }
 

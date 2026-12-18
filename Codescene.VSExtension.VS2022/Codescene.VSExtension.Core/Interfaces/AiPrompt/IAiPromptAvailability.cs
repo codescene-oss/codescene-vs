@@ -10,6 +10,8 @@ namespace Codescene.VSExtension.Core.Interfaces.AiPrompt
 
         bool Authenticated { get; }
 
+        bool Enabled { get; }
+
         void NotifySettingsChanged();
     }
 }

@@ -25,7 +25,7 @@ namespace Codescene.VSExtension.Core.Application.AiPrompt
             _settingsProvider = settingsProvider;
             _authService = authService;
 
-            _previous = Authenticated;
+            _previous = Enabled;
 
             _authService.SnapshotChanged += OnAuthSnapshotChanged;
         }
@@ -46,6 +46,8 @@ namespace Codescene.VSExtension.Core.Application.AiPrompt
             }
         }
 
+        public bool Enabled => _settingsProvider.AiPromptEnabled && Authenticated;
+
         public void NotifySettingsChanged()
         {
             RaiseChangedIfNeeded();
@@ -58,7 +60,7 @@ namespace Codescene.VSExtension.Core.Application.AiPrompt
 
         private void RaiseChangedIfNeeded()
         {
-            var current = Authenticated;
+            var current = Enabled;
             if (current == _previous)
             {
                 return;

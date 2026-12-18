@@ -69,6 +69,7 @@ Location: `Code Health Monitor` > `Extension Settings`
 |----------|------|---------|-------------|
 | **Auth Token** | String | - | Personal access token — an alternative to signing in. The token is encrypted with Windows DPAPI for the current user before being stored in Visual Studio settings. |
 | **Show Debug Logs** | Boolean | false | Enable/Disable debug logging in the CodeScene log file, and Output window. |
+| **AI Prompt: Enabled** | Boolean | true | Show the **Send to chat** and **Copy prompt to clipboard** buttons. They need you to be signed in to CodeScene. |
 | **AI Prompt: Personal Instructions** | String | - | Your own instructions, added to every prompt from **Send to chat** and **Copy prompt to clipboard**. See [Fixing issues with your AI assistant](#fixing-issues-with-your-ai-assistant). |
 | **AI Prompt: Send To Chat** | `auto`, `clipboard` | `auto` | Where **Send to chat** sends the prompt: `auto` opens GitHub Copilot Chat when it is available, `clipboard` always copies the prompt. |
 
