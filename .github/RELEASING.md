@@ -120,7 +120,7 @@ pwsh -File tag-test-release.ps1 -Bump patch -NoPush
 
 ### Installing a test release
 
-Download `Codescene.VSExtension.VS2022.vsix` from the prerelease and install it by double-clicking it (the VSIX installer). The version shown is the base `X.Y.Z`, so repeated test builds of the same base may not count as upgrades; uninstall the previous test build first when the installer reports it as already installed.
+Download `Codescene.VSExtension.VS2022-X.Y.Z.vsix` from the prerelease and install it by double-clicking it (the VSIX installer). The version shown is the base `X.Y.Z`, so repeated test builds of the same base may not count as upgrades; uninstall the previous test build first when the installer reports it as already installed.
 
 ## Changelog history
 
