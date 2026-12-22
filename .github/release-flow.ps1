@@ -236,7 +236,9 @@ function Invoke-VerifyVsix([string]$RepositoryPath) {
     $vsix = Find-SingleVsix -Root $root
     Assert-VsixVersion -Path $vsix -Version $version
     Write-Host "VSIX $vsix embeds version $version"
-    Write-ActionOutput -Name 'path' -Value $vsix
+    $versioned = Copy-VsixAsVersioned -Path $vsix -Version $version -Directory (Join-Path $RepositoryPath 'release-assets')
+    Write-Host "Versioned VSIX copy: $versioned"
+    Write-ActionOutput -Name 'path' -Value $versioned
 }
 
 function Invoke-WriteOverview([string]$RepositoryPath) {

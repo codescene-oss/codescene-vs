@@ -12,7 +12,32 @@ function Select-MissingAsset {
     }
 }
 
-$script:ReleaseAssetName = 'Codescene.VSExtension.VS2022.vsix'
+$script:ReleaseAssetPattern = 'Codescene.VSExtension.VS2022-*.vsix'
+
+function Get-VersionedVsixName {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Version
+    )
+
+    return "Codescene.VSExtension.VS2022-$Version.vsix"
+}
+
+function Copy-VsixAsVersioned {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+        [Parameter(Mandatory)]
+        [string]$Version,
+        [Parameter(Mandatory)]
+        [string]$Directory
+    )
+
+    New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+    $destination = Join-Path $Directory (Get-VersionedVsixName -Version $Version)
+    Copy-Item -LiteralPath $Path -Destination $destination -Force
+    return $destination
+}
 
 function Get-AssetDownloadArguments {
     param(
@@ -22,7 +47,7 @@ function Get-AssetDownloadArguments {
         [string]$Directory
     )
 
-    return @('release', 'download', $Tag, '--pattern', $script:ReleaseAssetName, '--dir', $Directory, '--clobber')
+    return @('release', 'download', $Tag, '--pattern', $script:ReleaseAssetPattern, '--dir', $Directory, '--clobber')
 }
 
 function Get-ReleaseAssetName {
