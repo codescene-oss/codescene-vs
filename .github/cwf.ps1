@@ -77,7 +77,7 @@ function Copy-LocalBuild($AssetsPath) {
         if (-not (Test-Path $schema)) { Exit-WithError "Local CWF build did not produce $name." }
         Copy-Item $schema cs-cwf
     }
-    $webDir = "Codescene.VSExtension.VS2022/Codescene.VSExtension.VS2022/ToolWindows/WebComponent"
+    $webDir = "Codescene.VSExtension/ToolWindows/WebComponent"
     Copy-Item cs-cwf/index.css $webDir -Force
     Copy-Item cs-cwf/index.js $webDir -Force
     if (Test-Path cs-cwf.zip) { Remove-Item cs-cwf.zip -Force }

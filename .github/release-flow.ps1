@@ -232,7 +232,7 @@ function Invoke-SetVersion([string]$RepositoryPath) {
 
 function Invoke-VerifyVsix([string]$RepositoryPath) {
     $version = Get-RequiredEnvironment 'VERSION'
-    $root = Join-Path $RepositoryPath 'Codescene.VSExtension.VS2022'
+    $root = Join-Path $RepositoryPath 'Codescene.VSExtension'
     $vsix = Find-SingleVsix -Root $root
     Assert-VsixVersion -Path $vsix -Version $version
     Write-Host "VSIX $vsix embeds version $version"

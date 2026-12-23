@@ -3,8 +3,6 @@ reviews:
   poem: false
   high_level_summary: false 
   sequence_diagrams: false
-  auto_review:
-    ignore_usernames: ["vemv", "vemvcs"]
   finishing_touches:
     docstrings:
       enabled: false

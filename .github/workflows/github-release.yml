@@ -101,10 +101,10 @@ jobs:
           REPO_PATH: ${{ github.workspace }}
 
       - name: Restore NuGet packages
-        run: dotnet restore Codescene.VSExtension.VS2022/Codescene.VSExtension.sln
+        run: dotnet restore Codescene.VSExtension.sln
 
       - name: Build solution
-        run: msbuild Codescene.VSExtension.VS2022/Codescene.VSExtension.sln /p:Configuration=Release /p:Platform="Any CPU"
+        run: msbuild Codescene.VSExtension.sln /p:Configuration=Release /p:Platform="Any CPU"
 
       - name: Verify VSIX version
         id: verify
@@ -273,7 +273,7 @@ jobs:
           VERSION: ${{ needs.metadata.outputs.version }}
           VSIX_PUBLISHER: ${{ steps.find-vsixpub.outputs.path }}
           VSIX_DIR: vsix
-          PUBLISH_MANIFEST: ${{ github.workspace }}\Codescene.VSExtension.VS2022\Codescene.VSExtension.VS2022\publishManifest.json
+          PUBLISH_MANIFEST: ${{ github.workspace }}\Codescene.VSExtension\publishManifest.json
           REPO_PATH: ${{ github.workspace }}
 
   record-version:

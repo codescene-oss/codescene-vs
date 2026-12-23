@@ -42,20 +42,20 @@ jobs:
 
     - name: Restore NuGet packages
       shell: pwsh
-      run: dotnet restore Codescene.VSExtension.VS2022/Codescene.VSExtension.sln
+      run: dotnet restore Codescene.VSExtension.sln
 
     - name: Build solution
       shell: pwsh
-      run: msbuild Codescene.VSExtension.VS2022/Codescene.VSExtension.sln /p:Configuration=Release /p:Platform="Any CPU"
+      run: msbuild Codescene.VSExtension.sln /p:Configuration=Release /p:Platform="Any CPU"
 
     - name: Run unit tests
       shell: pwsh
       run: |
         dotnet test `
-        Codescene.VSExtension.VS2022/Codescene.VSExtension.sln `
+        Codescene.VSExtension.sln `
         --configuration Release `
         --no-build `
-        --results-directory ./Codescene.VSExtension.VS2022/TestResults/ `
+        --results-directory ./TestResults/ `
         --logger trx `
         --collect "XPlat Code Coverage" `
         -- `
@@ -65,8 +65,8 @@ jobs:
       shell: pwsh
       run: |
         reportgenerator `
-        -reports:"**/TestResults/**/coverage.info" `
-        -targetdir:./Codescene.VSExtension.VS2022/TestResults/coverage-report/ `
+        -reports:"TestResults/**/coverage.info" `
+        -targetdir:./TestResults/coverage-report/ `
         -reporttypes:lcov   
 
     - name: Upload line coverage data
@@ -76,7 +76,7 @@ jobs:
         cs-token:  ${{ secrets.CODESCENE_CODE_COVERAGE_API_TOKEN }}
         format: lcov
         metric: line-coverage
-        file: ./Codescene.VSExtension.VS2022/TestResults/coverage-report/lcov.info
+        file: ./TestResults/coverage-report/lcov.info
         
     - name: Upload statement coverage data
       uses: ./.github/actions/upload-coverage
@@ -85,7 +85,7 @@ jobs:
         cs-token:  ${{ secrets.CODESCENE_CODE_COVERAGE_API_TOKEN }}
         format: lcov
         metric: function-coverage
-        file: ./Codescene.VSExtension.VS2022/TestResults/coverage-report/lcov.info
+        file: ./TestResults/coverage-report/lcov.info
 
     - name: Upload branch coverage data
       uses: ./.github/actions/upload-coverage
@@ -94,7 +94,7 @@ jobs:
         cs-token:  ${{ secrets.CODESCENE_CODE_COVERAGE_API_TOKEN }}
         format: lcov
         metric: branch-coverage
-        file: ./Codescene.VSExtension.VS2022/TestResults/coverage-report/lcov.info
+        file: ./TestResults/coverage-report/lcov.info
 
   trigger-analysis:
     runs-on: ubuntu-24.04 # 24.04 needed to support `curl --retry-all-errors`

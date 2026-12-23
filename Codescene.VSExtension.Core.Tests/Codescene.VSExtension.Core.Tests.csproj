@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net48</TargetFramework>
+		<LangVersion>latest</LangVersion>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<NoWarn>$(NoWarn);VSTHRD002;VSTHRD003;VSTHRD103;VSTHRD110;VSTHRD200;CS8602;CS8604;CS8618;MSTEST0032</NoWarn>
+		<Configurations>Debug;Release;Debug 2022</Configurations>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="coverlet.collector" Version="10.1.0" />
+		<PackageReference Include="LibGit2Sharp" Version="0.32.0" />
+		<PackageReference Include="Moq" Version="4.21.0" />
+		<PackageReference Include="MSTest" Version="4.5.1" />
+		<PackageReference Include="NJsonSchema" Version="10.9.0" />
+		<PackageReference Include="StyleCop.Analyzers" Version="1.1.118" Condition="'$(RunStyleCopAnalyzers)' == 'true'">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Codescene.VSExtension.Core\Codescene.VSExtension.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!-- The payload classes the webview message handler reads messages into (the handler itself needs the Visual Studio SDK). -->
+		<Compile Include="..\Codescene.VSExtension\ToolWindows\WebComponent\Models\*.cs" Link="WebComponentMessageModels\%(Filename)%(Extension)" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Update="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+</Project>

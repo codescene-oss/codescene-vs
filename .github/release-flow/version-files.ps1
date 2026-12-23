@@ -4,7 +4,7 @@ function Get-VersionFilePaths {
         [string]$RepositoryPath
     )
 
-    $directory = Join-Path $RepositoryPath 'Codescene.VSExtension.VS2022\Codescene.VSExtension.VS2022'
+    $directory = Join-Path $RepositoryPath 'Codescene.VSExtension'
     return [pscustomobject]@{
         Manifest = Join-Path $directory 'source.extension.vsixmanifest'
         Source   = Join-Path $directory 'source.extension.cs'

@@ -12,7 +12,7 @@ function Select-MissingAsset {
     }
 }
 
-$script:ReleaseAssetPattern = 'Codescene.VSExtension.VS2022-*.vsix'
+$script:ReleaseAssetPattern = 'Codescene.VSExtension-*.vsix'
 
 function Get-VersionedVsixName {
     param(
@@ -20,7 +20,7 @@ function Get-VersionedVsixName {
         [string]$Version
     )
 
-    return "Codescene.VSExtension.VS2022-$Version.vsix"
+    return "Codescene.VSExtension-$Version.vsix"
 }
 
 function Copy-VsixAsVersioned {

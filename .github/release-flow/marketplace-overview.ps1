@@ -17,7 +17,7 @@ function Write-MarketplaceOverview {
 
     $encoding = New-Object System.Text.UTF8Encoding($false)
     $readme = $encoding.GetString([IO.File]::ReadAllBytes((Join-Path $RepositoryPath 'README.md')))
-    $path = Join-Path $RepositoryPath 'Codescene.VSExtension.VS2022\Codescene.VSExtension.VS2022\overview.md'
+    $path = Join-Path $RepositoryPath 'Codescene.VSExtension\overview.md'
     [IO.File]::WriteAllBytes($path, $encoding.GetBytes((ConvertTo-MarketplaceOverview -Readme $readme)))
     return $path
 }

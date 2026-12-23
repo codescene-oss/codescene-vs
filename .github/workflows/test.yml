@@ -73,14 +73,14 @@ jobs:
         run: powershell.exe -File .github/copy-assets.ps1
 
       - name: Restore NuGet packages
-        run: dotnet restore Codescene.VSExtension.VS2022/Codescene.VSExtension.sln
+        run: dotnet restore Codescene.VSExtension.sln
 
       - name: Build solution
-        run: msbuild Codescene.VSExtension.VS2022/Codescene.VSExtension.sln /p:Configuration=Release /p:Platform="Any CPU"
+        run: msbuild Codescene.VSExtension.sln /p:Configuration=Release /p:Platform="Any CPU"
 
       - name: Run unit tests
         if: ${{ hashFiles('**/*Tests.dll') != '' }}
-        run: dotnet test Codescene.VSExtension.VS2022/Codescene.VSExtension.sln --configuration Release --no-build --results-directory ./Codescene.VSExtension.VS2022/TestResults/ --logger trx --collect "XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=lcov
+        run: dotnet test Codescene.VSExtension.sln --configuration Release --no-build --results-directory ./TestResults/ --logger trx --collect "XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=lcov
           
       - name: Test Report
         uses: dorny/test-reporter@v1
@@ -100,8 +100,8 @@ jobs:
         shell: pwsh
         run: |
           reportgenerator `
-          -reports:"**/TestResults/**/coverage.info" `
-          -targetdir:./Codescene.VSExtension.VS2022/TestResults/coverage-report/ `
+          -reports:"TestResults/**/coverage.info" `
+          -targetdir:./TestResults/coverage-report/ `
           -reporttypes:lcov   
        
       - name: Upload test results

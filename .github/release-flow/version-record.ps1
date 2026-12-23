@@ -16,8 +16,8 @@ function Assert-OnlyVersionFilesChanged {
     )
 
     $expected = @(
-        'Codescene.VSExtension.VS2022/Codescene.VSExtension.VS2022/source.extension.cs',
-        'Codescene.VSExtension.VS2022/Codescene.VSExtension.VS2022/source.extension.vsixmanifest'
+        'Codescene.VSExtension/source.extension.cs',
+        'Codescene.VSExtension/source.extension.vsixmanifest'
     )
     $lines = @($StatusLines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
     $changed = @($lines | ForEach-Object { $_.TrimEnd("`r").Substring(3).Replace('\', '/') } | Sort-Object -Unique)

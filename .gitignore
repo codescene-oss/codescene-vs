@@ -395,7 +395,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 *.exe
-/Codescene.VSExtension.VS2022/Codescene.VSExtension.CodeSmells/.vscode/settings.json
 
 # Webview build assets
 **/ToolWindows/WebComponent/index.js
