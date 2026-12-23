@@ -8,6 +8,8 @@
 
 ## Getting started
 
+Open `Codescene.VSExtension.sln` at the repository root. The `Codescene.VSExtension` project builds one VSIX for Visual Studio 2022 (17.14 or later) and Visual Studio 2026.
+
 All build, test and lint commands are `make` targets (`make build`, `make test`, `make iter`, `make test1 TEST=IdeServerClientTests`, ...). The Makefile only forwards to `.github/dev.ps1`, which needs PowerShell 7 (`pwsh`), `dotnet`, and `MSBuild.exe` on `PATH`.
 
 Each step prints a start and a finish line, and its full output goes to `.logs/<step>.log` as it runs. While a step runs it prints a heartbeat every 30 seconds with the log size, and notes when the log has stopped growing. Every step has a timeout; when it is reached the whole process tree is killed and the end of the log is printed. On failure only an excerpt (compiler errors, failed tests) is printed, followed by the log path.

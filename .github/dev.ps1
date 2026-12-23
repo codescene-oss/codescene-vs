@@ -11,8 +11,9 @@ Import-Module (Join-Path $PSScriptRoot 'step-runner.psm1') -Force
 $RepositoryRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $RepositoryRoot
 
-$Solution = 'Codescene.VSExtension.VS2022/Codescene.VSExtension.sln'
-$CliSettings = 'Codescene.VSExtension.VS2022/Codescene.VSExtension.Core/Application/Cli/CliSettingsProvider.cs'
+$Solution = 'Codescene.VSExtension.sln'
+$AssetStamp = 'Codescene.VSExtension/.copy-assets'
+$CliSettings = 'Codescene.VSExtension.Core/Application/Cli/CliSettingsProvider.cs'
 $CodeSceneCli = Join-Path $env:USERPROFILE 'AppData\Local\Programs\CodeScene\cs.exe'
 $Pwsh = 'pwsh.exe -NoProfile -ExecutionPolicy Bypass -File'
 $DotnetTest = "dotnet.exe test $Solution -c Release --no-build --logger trx --blame-hang-timeout 5m --blame-hang-dump-type none"
@@ -44,8 +45,8 @@ function Get-AssetSteps {
     if (Test-Stale 'cs-ide.zip' @($CliSettings)) {
         $steps += New-Step @{ Name = 'download-cs-ide'; Command = "$Pwsh .github/cli.ps1 && copy /b cs-ide.zip +,, > nul"; TimeoutMinutes = 5 }
     }
-    if ($steps -or (Test-Stale '.copy-assets' @('cs-cwf.zip', 'cs-ide.zip'))) {
-        $steps += New-Step @{ Name = 'copy-assets'; Command = "$Pwsh .github/copy-assets.ps1 && type nul > .copy-assets"; TimeoutMinutes = 2 }
+    if ($steps -or (Test-Stale $AssetStamp @('cs-cwf.zip', 'cs-ide.zip'))) {
+        $steps += New-Step @{ Name = 'copy-assets'; Command = "$Pwsh .github/copy-assets.ps1 && type nul > $AssetStamp"; TimeoutMinutes = 2 }
     }
     $steps
 }

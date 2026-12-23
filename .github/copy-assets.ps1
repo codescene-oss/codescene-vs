@@ -1,4 +1,4 @@
-$vsixDir = "Codescene.VSExtension.VS2022/Codescene.VSExtension.VS2022"
+$vsixDir = "Codescene.VSExtension"
 $webDir = "$vsixDir/ToolWindows/WebComponent"
 
 New-Item -ItemType Directory -Force -Path $webDir | Out-Null

@@ -1,13 +1,26 @@
-function Get-VersionFilePaths {
+function Get-ReleasePaths {
     param(
         [Parameter(Mandatory)]
         [string]$RepositoryPath
     )
 
-    $directory = Join-Path $RepositoryPath 'Codescene.VSExtension.VS2022\Codescene.VSExtension.VS2022'
+    $solution = Join-Path $RepositoryPath 'Codescene.VSExtension.sln'
+    $directory = Join-Path $RepositoryPath 'Codescene.VSExtension'
+    if (-not (Test-Path -LiteralPath $solution -PathType Leaf)) {
+        $legacyRoot = Join-Path $RepositoryPath 'Codescene.VSExtension.VS2022'
+        $solution = Join-Path $legacyRoot 'Codescene.VSExtension.sln'
+        $directory = Join-Path $legacyRoot 'Codescene.VSExtension.VS2022'
+        if (-not (Test-Path -LiteralPath $solution -PathType Leaf)) {
+            throw "Cannot find Codescene.VSExtension.sln in either release layout under $RepositoryPath."
+        }
+    }
+
     return [pscustomobject]@{
-        Manifest = Join-Path $directory 'source.extension.vsixmanifest'
-        Source   = Join-Path $directory 'source.extension.cs'
+        Solution         = $solution
+        ProjectDirectory = $directory
+        Manifest         = Join-Path $directory 'source.extension.vsixmanifest'
+        Source           = Join-Path $directory 'source.extension.cs'
+        PublishManifest  = Join-Path $directory 'publishManifest.json'
     }
 }
 
@@ -25,7 +38,7 @@ function Get-ReleaseVersion {
         [string]$RepositoryPath
     )
 
-    $manifest = (Get-VersionFilePaths -RepositoryPath $RepositoryPath).Manifest
+    $manifest = (Get-ReleasePaths -RepositoryPath $RepositoryPath).Manifest
     $document = New-Object System.Xml.XmlDocument
     $document.Load($manifest)
     return Get-IdentityVersion $document $manifest
@@ -58,7 +71,7 @@ function Set-ReleaseVersion {
     )
 
     Get-VersionComponents $Version | Out-Null
-    $paths = Get-VersionFilePaths -RepositoryPath $RepositoryPath
+    $paths = Get-ReleasePaths -RepositoryPath $RepositoryPath
     Edit-VersionText -Path $paths.Manifest -Pattern '(<Identity\b[^>]*?\sVersion=")[^"]*(")' -Version $Version
     Edit-VersionText -Path $paths.Source -Pattern '(public const string Version = ")[^"]*(";)' -Version $Version
 }

@@ -92,6 +92,7 @@ gh workflow run github-release.yml --ref main -f tag=vX.Y.Z
 - A gate failure because tests are still running is cleared by dispatching again after they finish. A gate failure because tests failed needs a fix on `main` and a new tag, or a re-run of the failed tests.
 - Recovery regenerates the notes and overwrites a hand-edited release body.
 - The workflow definition and the release helper (`.github/release-flow.ps1` and `.github/release-flow.psm1`) both come from `main`, while the sources, README and publish manifest come from the tag. A helper fix merged to `main` is therefore used by the next recovery dispatch, and tags that predate the helper can be recovered.
+- The helper finds the solution and extension project in the tagged checkout, including the nested layout used before the solution moved to the repository root. Rebuilt assets use the current `Codescene.VSExtension-X.Y.Z.vsix` naming convention in either layout.
 
 ## Dry run
 
@@ -120,7 +121,7 @@ pwsh -File tag-test-release.ps1 -Bump patch -NoPush
 
 ### Installing a test release
 
-Download `Codescene.VSExtension.VS2022-X.Y.Z.vsix` from the prerelease and install it by double-clicking it (the VSIX installer). The version shown is the base `X.Y.Z`, so repeated test builds of the same base may not count as upgrades; uninstall the previous test build first when the installer reports it as already installed.
+Download `Codescene.VSExtension-X.Y.Z.vsix` from the prerelease and install it by double-clicking it (the VSIX installer). The version shown is the base `X.Y.Z`, so repeated test builds of the same base may not count as upgrades; uninstall the previous test build first when the installer reports it as already installed.
 
 ## Changelog history
 

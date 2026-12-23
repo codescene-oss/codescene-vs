@@ -12,7 +12,7 @@ if (-not $csFiles) {
 }
 
 dotnet test `
-    Codescene.VSExtension.VS2022/Codescene.VSExtension.sln `
+    Codescene.VSExtension.sln `
     --configuration Release `
     --results-directory ./TestResults/ `
     --collect "XPlat Code Coverage" `
@@ -37,7 +37,7 @@ if (-not $coverageFile) {
 
 $changedFilesSet = @{}
 foreach ($file in $csFiles) {
-    $normalizedPath = $file -replace '/', '\' -replace '^Codescene\.VSExtension\.VS2022\\', ''
+    $normalizedPath = $file -replace '/', '\'
     $changedFilesSet[$normalizedPath] = $true
 }
 

@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug 2022|AnyCPU'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\Debug 2022\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <DocumentationFile>bin\Debug\Codescene.VSExtension.xml</DocumentationFile>
+    <DebugType>full</DebugType>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <ErrorReport>prompt</ErrorReport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug 2022|x86'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\x86\Debug 2022\</OutputPath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug 2022|arm64'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\arm64\Debug 2022\</OutputPath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <RuntimeIdentifiers>win;win-x86;win-x64</RuntimeIdentifiers>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectTypeGuids>{82b43b9b-a64c-4715-b499-d71e9ca2bd60};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <ProjectGuid>{4417AD28-F9DC-40CA-AD25-CD8D5B8877D0}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>Codescene.VSExtension</RootNamespace>
+    <AssemblyName>Codescene.VSExtension</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <UseCodebase>true</UseCodebase>
+    <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
+    <IncludeDebugSymbolsInVSIXContainer>true</IncludeDebugSymbolsInVSIXContainer>
+    <IncludeDebugSymbolsInLocalVSIXDeployment>false</IncludeDebugSymbolsInLocalVSIXDeployment>
+    <CopyBuildOutputToOutputDirectory>true</CopyBuildOutputToOutputDirectory>
+    <CopyOutputSymbolsToOutputDirectory>true</CopyOutputSymbolsToOutputDirectory>
+    <StartAction>Program</StartAction>
+    <StartProgram Condition="'$(DevEnvDir)' != ''">$(DevEnvDir)devenv.exe</StartProgram>
+    <StartArguments>/rootsuffix Exp</StartArguments>
+    <RuntimeIdentifiers>win</RuntimeIdentifiers>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <DocumentationFile>bin\Debug\Codescene.VSExtension.xml</DocumentationFile>
+    <DeployExtension>true</DeployExtension>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <DocumentationFile>bin\Release\Codescene.VSExtension.xml</DocumentationFile>
+  </PropertyGroup>
+  <!-- Add conditional compilation symbol for features -->
+  <PropertyGroup>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Application\ErrorHandling\Logger.cs" />
+    <Compile Include="Application\ErrorHandling\SecureLogDirectory.cs" />
+    <Compile Include="Application\ErrorHandling\OutputPaneManager.cs" />
+    <Compile Include="Application\ErrorListWindowHandler\ErrorListWindowHandler.cs" />
+    <Compile Include="Application\ErrorListWindowHandler\HierarchyHelper.cs" />
+    <Compile Include="Application\Adapters\VsAsyncTaskScheduler.cs" />
+    <Compile Include="Application\Adapters\VsOpenFilesObserver.cs" />
+    <Compile Include="Application\Adapters\VsOpenDocumentContentProvider.cs" />
+    <Compile Include="Application\Adapters\VsOpenFilesSource.cs" />
+    <Compile Include="Application\Adapters\VisualStudioWorkspaceWatchHost.cs" />
+    <Compile Include="Application\Adapters\VisualStudioReviewPipelinePresentation.cs" />
+    <Compile Include="Application\Adapters\VisualStudioReviewPipelineFileAccess.cs" />
+    <Compile Include="Application\Auth\AuthFeatureBinder.cs" />
+    <Compile Include="Application\Auth\AuthRepositoryTracker.cs" />
+    <Compile Include="Application\Auth\SignInNudgeService.cs" />
+    <Compile Include="Application\Objectives\InfoBarNotice.cs" />
+    <Compile Include="Application\Objectives\ObjectivesFeatureBinder.cs" />
+    <Compile Include="Application\Objectives\VsObjectivesHost.cs" />
+    <Compile Include="Application\Auth\VsAuthHost.cs" />
+    <Compile Include="Application\Auth\VsAuthSettings.cs" />
+    <Compile Include="Application\Cli\CachingCodeReviewerProvider.cs" />
+    <Compile Include="Application\Git\BranchWatcherService.cs" />
+    <Compile Include="Application\Git\GitService.cs" />
+    <Compile Include="Application\Git\SolutionProjectDiscovery.cs" />
+    <Compile Include="Application\Git\LibGit2SharpIgnoreChecker.cs" />
+    <Compile Include="Application\Services\CodeHealthMonitorBinder.cs" />
+    <Compile Include="Cache\CacheStorageService.cs" />
+    <Compile Include="Commands\CopyDeviceIdCommand.cs" />
+    <Compile Include="Commands\OpenCodeSceneToolWindowCommand.cs" />
+    <Compile Include="Commands\ReauthorizeCommand.cs" />
+    <Compile Include="Tagger\UnderlineTaggerTooltipParams.cs" />
+    <Compile Include="Application\AiPrompt\ChatPromptBoxFinder.cs" />
+    <Compile Include="Application\AiPrompt\CopilotChat.cs" />
+    <Compile Include="Application\AiPrompt\VsAiPromptHost.cs" />
+    <Compile Include="Options\SendToChatConverter.cs" />
+    <Compile Include="Handlers\AiPromptAvailabilityBinder.cs" />
+    <Compile Include="Options\GeneralSettingsProvider.cs" />
+    <Compile Include="Telemetry\TelemetryNoticeService.cs" />
+    <Compile Include="Util\VisualStudioTelemetryRepositoryPaths.cs" />
+    <Compile Include="Handlers\SolutionEventsHandler.cs" />
+    <Compile Include="Commands\OpenSettingsCommand.cs" />
+    <Compile Include="Commands\RelayCommand.cs" />
+    <Compile Include="Controls\UnderlineTaggerTooltip.xaml.cs">
+      <DependentUpon>UnderlineTaggerTooltip.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Handlers\EditorDocumentLifecycleHandler.cs" />
+    <Compile Include="Handlers\OnActiveWindowChangeHandler.cs" />
+    <Compile Include="EditorMargin\CodeSceneMarginSettingsManager.cs" />
+    <Compile Include="ToolWindows\WebComponent\CodeSceneToolWindow.cs" />
+    <Compile Include="ToolWindows\WebComponent\CodeSmellDocumentationWindow.cs" />
+    <Compile Include="ToolWindows\WebComponent\SafeToolWindowContent.cs" />
+    <Compile Include="EditorMargin\CodeSceneMargin.cs" />
+    <Compile Include="EditorMargin\CodeSceneMarginProvider.cs" />
+    <Compile Include="Options\General.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="ToolWindows\WebComponent\Models\GoToFunctionLocationPayload.cs" />
+    <Compile Include="ToolWindows\WebComponent\Models\MessageObj.cs" />
+    <Compile Include="ToolWindows\WebComponent\Handlers\ShowDocumentationHandler.cs" />
+    <Compile Include="ToolWindows\WebComponent\Handlers\WebComponentMessageHandler.cs" />
+    <Compile Include="ToolWindows\WebComponent\Models\OpenDocsForFunctionPayload.cs" />
+    <Compile Include="ToolWindows\WebComponent\WebComponentUserControl.xaml.cs">
+      <DependentUpon>WebComponentUserControl.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="ToolWindows\WebComponent\WebView2AirspaceGuard.cs" />
+    <Compile Include="Tagger\ReviewResultTagger.cs" />
+    <Compile Include="Tagger\ReviewResultTaggerProvider.cs" />
+    <Compile Include="Tagger\ReviewResultTaggerTooltipModel.cs" />
+    <Compile Include="Util\DocumentNavigator.cs" />
+    <Compile Include="Util\ExtensionMetadataProvider.cs" />
+    <Compile Include="Util\WorkspacePathResolver.cs" />
+    <Compile Include="Util\StyleHelper.cs" />
+    <Compile Include="CodeScenePackage.cs" />
+    <Compile Include="source.extension.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>source.extension.vsixmanifest</DependentUpon>
+    </Compile>
+    <Compile Include="VSCommandTable.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>VSCommandTable.vsct</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="cs-ide.exe">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="ToolWindows\WebComponent\index.css">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="ToolWindows\WebComponent\index.html">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="ToolWindows\WebComponent\index.js">
+      <IncludeInVSIX>true</IncludeInVSIX>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Resources\cs-logo-small.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <Content Include="Resources\cs-logo.png">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      <IncludeInVSIX>true</IncludeInVSIX>
+    </Content>
+    <None Include="source.extension.vsixmanifest">
+      <SubType>Designer</SubType>
+      <Generator>VsixManifestGenerator</Generator>
+      <LastGenOutput>source.extension.cs</LastGenOutput>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <SuppressFromVsix Include="Microsoft.VisualStudio.Extensibility.Editor.Contracts.dll" />
+    <SuppressFromVsix Include="Microsoft.VisualStudio.Linux.ConnectionManager.Store.dll" />
+    <SuppressFromVsix Include="System.Text.Encodings.Web.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <VSCTCompile Include="VSCommandTable.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+      <Generator>VsctGenerator</Generator>
+      <LastGenOutput>VSCommandTable.cs</LastGenOutput>
+    </VSCTCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="PresentationFramework" />
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="System.Xml" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Community.VisualStudio.VSCT" Version="16.0.29.14" PrivateAssets="all" />
+    <PackageReference Include="Community.VisualStudio.Toolkit.17" Version="17.0.551" ExcludeAssets="Runtime">
+      <IncludeAssets>compile; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="LibGit2Sharp">
+      <Version>0.32.0</Version>
+    </PackageReference>
+    <PackageReference Include="LibGit2Sharp.NativeBinaries">
+      <Version>2.0.324</Version>
+    </PackageReference>
+    <PackageReference Include="MessagePack">
+      <Version>2.5.303</Version>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.SDK">
+      <Version>17.14.40265</Version>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.9.820">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Web.WebView2" ExcludeAssets="runtime">
+      <Version>1.0.2903.40</Version>
+    </PackageReference>
+    <PackageReference Include="StyleCop.Analyzers" Version="1.1.118" Condition="'$(RunStyleCopAnalyzers)' == 'true'">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="Controls\UnderlineTaggerTooltip.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="ToolWindows\WebComponent\WebComponentUserControl.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Codescene.VSExtension.Core\Codescene.VSExtension.Core.csproj">
+      <Project>{3217B4FD-5A1B-4DEB-B1D9-BCBDF5F22388}</Project>
+      <Name>Codescene.VSExtension.Core</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup />
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+  <Import Project="$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets" Condition="'$(VSToolsPath)' != ''" />
+  <!-- LibGit2Sharp.NativeBinaries adds libgit2 for every OS and architecture under lib\.
+       The extension only installs into amd64 Visual Studio (see source.extension.vsixmanifest),
+       so everything but lib\win32\x64 is dead weight in a VSIX that has to stay under the
+       Marketplace's 200 MiB limit. -->
+  <Target Name="TrimLibGit2NativeBinaries" AfterTargets="GetVsixSourceItems">
+    <ItemGroup>
+      <VSIXSourceItem Remove="@(VSIXSourceItem)" Condition="$([System.String]::Copy('%(VSIXSourceItem.TargetPath)').StartsWith('lib\')) And !$([System.String]::Copy('%(VSIXSourceItem.TargetPath)').StartsWith('lib\win32\x64\'))" />
+    </ItemGroup>
+  </Target>
+  <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
+       Other similar extension points exist, see Microsoft.Common.targets.
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+  -->
+</Project>

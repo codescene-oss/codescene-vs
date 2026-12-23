@@ -227,12 +227,15 @@ function Invoke-Promote {
 function Invoke-SetVersion([string]$RepositoryPath) {
     $version = Get-RequiredEnvironment 'VERSION'
     Set-ReleaseVersion -RepositoryPath $RepositoryPath -Version $version
+    if ($env:GITHUB_OUTPUT) {
+        Write-ActionOutput -Name 'solution' -Value (Get-ReleasePaths -RepositoryPath $RepositoryPath).Solution
+    }
     Write-Host "Version set to $version"
 }
 
 function Invoke-VerifyVsix([string]$RepositoryPath) {
     $version = Get-RequiredEnvironment 'VERSION'
-    $root = Join-Path $RepositoryPath 'Codescene.VSExtension.VS2022'
+    $root = (Get-ReleasePaths -RepositoryPath $RepositoryPath).ProjectDirectory
     $vsix = Find-SingleVsix -Root $root
     Assert-VsixVersion -Path $vsix -Version $version
     Write-Host "VSIX $vsix embeds version $version"
@@ -246,11 +249,11 @@ function Invoke-WriteOverview([string]$RepositoryPath) {
     Write-Host "Wrote $path"
 }
 
-function Invoke-Publish {
+function Invoke-Publish([string]$RepositoryPath) {
     $version = Get-RequiredEnvironment 'VERSION'
     $publisher = Get-RequiredEnvironment 'VSIX_PUBLISHER'
     $directory = Get-RequiredEnvironment 'VSIX_DIR'
-    $manifest = Get-RequiredEnvironment 'PUBLISH_MANIFEST'
+    $manifest = (Get-ReleasePaths -RepositoryPath $RepositoryPath).PublishManifest
 
     Invoke-MarketplacePublish -Version $version -PublisherPath $publisher -VsixDirectory $directory -PublishManifest $manifest | Out-Null
 }
@@ -271,7 +274,7 @@ function Invoke-ReleaseCommand([string]$Command, [string]$RepositoryPath) {
         'test-gate' { Invoke-TestGate }
         'promote' { Invoke-Promote }
         'write-overview' { Invoke-WriteOverview $RepositoryPath }
-        'publish' { Invoke-Publish }
+        'publish' { Invoke-Publish $RepositoryPath }
         'record-version' { Invoke-RecordVersion $RepositoryPath }
         default { throw (Get-UsageMessage $Command) }
     }
